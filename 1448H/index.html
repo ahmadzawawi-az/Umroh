@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard Umroh Mandiri - Rombongan 20 Jamaah</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --hijau: #065f46; --hijau-2: #047857; --hijau-muda: #d1fae5;
+    --emas: #f59e0b; --biru: #1d4ed8; --nila: #4338ca; --merah: #be123c;
+    --teks: #1e293b; --redup: #5b6b80; --garis: #e2e8f0; --latar: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--teks); background: var(--latar); }
+  h1, h2, p { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .wadah { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+
+  header { background: var(--hijau); color: #fff; }
+  header .wadah { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; padding-block: 16px; }
+  .merek { display: flex; gap: 12px; align-items: center; }
+  .merek > i { font-size: 24px; padding: 12px; border-radius: 12px; background: var(--hijau-2); color: #a7f3d0; }
+  .merek h1 { font-size: 20px; line-height: 1.25; }
+  .merek p { font-size: 12px; color: #a7f3d0; }
+  .mode { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .lencana-mode { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 99px; background: #064e3b; color: #a7f3d0; }
+  .lencana-mode.admin { background: #78350f; color: #fde68a; }
+
+  .tombol { display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; background: #e2e8f0; cursor: pointer; }
+  .tombol:hover { filter: brightness(.95); }
+  .tombol.utama { background: var(--hijau-2); color: #fff; }
+  .tombol.emas { background: var(--emas); color: #1e293b; }
+  .tombol.bahaya { background: var(--merah); color: #fff; }
+
+  main.wadah { padding-block: 20px 48px; }
+  .statistik { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .kartu { background: #fff; border: 1px solid var(--garis); border-radius: 12px; padding: 14px 16px; }
+  .kartu span { font-size: 12px; color: var(--redup); }
+  .kartu strong { display: block; font-size: 24px; line-height: 1.3; }
+  .kartu small { font-size: 13px; font-weight: 400; color: var(--redup); }
+  .iuran { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .iuran strong { font-size: 17px; }
+
+  .panel { background: #fff; border: 1px solid var(--garis); border-radius: 16px; overflow: hidden; }
+  .alat { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; border-bottom: 1px solid var(--garis); }
+  .alat .cari { flex: 1 1 220px; }
+  .alat select { flex: 0 1 190px; }
+  .alat-admin { display: flex; flex-wrap: wrap; gap: 8px; }
+  input[type=text], input[type=search], input[type=tel], input[type=password], select {
+    width: 100%; min-height: 42px; padding: 8px 12px; font-size: 16px; background: #fff; border: 1px solid #94a3b8; border-radius: 9px;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 8px; font-size: 11px; text-align: center; background: #f1f5f9; color: #475569; }
+  td { padding: 10px 8px; text-align: center; border-top: 1px solid var(--garis); }
+  th.kiri, td.kiri { text-align: left; }
+  td .nama { font-weight: 700; overflow-wrap: anywhere; }
+  td .peran { font-size: 12px; color: var(--redup); overflow-wrap: anywhere; }
+  td .rahasia { font-size: 12px; color: #92400e; overflow-wrap: anywhere; }
+  .cap { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #fef3c7; color: #92400e; }
+  .cap.siap { background: var(--hijau-muda); color: var(--hijau); }
+  .cap.dp { background: #dbeafe; color: var(--biru); }
+  .cap.lunas { background: #e0e7ff; color: var(--nila); }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--hijau-2); vertical-align: middle; }
+  .hadir { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; color: var(--hijau); white-space: nowrap; }
+  .ikon { width: 36px; height: 36px; border: 0; border-radius: 8px; background: #f1f5f9; color: #334155; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .ikon:disabled { opacity: .35; cursor: default; }
+  .ikon.wa { background: #dcfce7; color: #166534; }
+  .ikon.hapus { background: #ffe4e6; color: var(--merah); }
+  .aksi { display: inline-flex; gap: 6px; }
+  .kosong { padding: 36px 16px; text-align: center; color: var(--redup); }
+  .catatan { margin-top: 14px; font-size: 12px; color: var(--redup); }
+
+  dialog { width: min(440px, calc(100vw - 32px)); max-height: 90vh; padding: 22px; border: 0; border-radius: 16px; color: inherit; }
+  dialog::backdrop { background: rgb(15 23 42 / .6); }
+  dialog h2 { font-size: 17px; margin-bottom: 6px; }
+  dialog p { font-size: 13px; color: var(--redup); }
+  dialog label { display: block; margin-top: 12px; font-size: 13px; font-weight: 500; }
+  dialog label > input, dialog label > select { margin-top: 4px; font-weight: 400; }
+  .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .kaki { display: flex; gap: 10px; margin-top: 18px; }
+  .kaki .tombol { flex: 1; }
+  .galat { margin-top: 10px; font-weight: 600; color: var(--merah) !important; }
+
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 10px; background: #0f172a; color: #fff; font-size: 13px; }
+
+  @media (max-width: 860px) {
+    .statistik, .iuran { grid-template-columns: 1fr 1fr; gap: 10px; }
+    thead { display: none; }
+    table, tbody { display: block; }
+    tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 8px; padding: 14px; border-top: 1px solid var(--garis); }
+    tbody tr:first-child { border-top: 0; }
+    td { display: block; padding: 0; border: 0; text-align: left; }
+    td.no { display: none; }
+    td.kiri, td.hadir-sel, td.aksi-sel { grid-column: 1 / -1; }
+    td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; color: var(--redup); }
+    .ikon { width: 42px; height: 42px; }
+    input[type=checkbox] { width: 24px; height: 24px; }
+    .alat select { flex: 1 1 100%; }
+  }
+  @media print {
+    header .mode, .alat, .aksi-sel, .hadir button, #toast, .catatan { display: none !important; }
+    .panel { border: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wadah">
+    <div class="merek">
+      <i class="fa-solid fa-kaaba" aria-hidden="true"></i>
+      <div>
+        <h1>Umroh Mandiri Backpacker</h1>
+        <p>Kafilah Terkoordinasi • Kapasitas Target: <span id="teksKapasitas"></span> Jamaah</p>
+      </div>
+    </div>
+    <div class="mode">
+      <span id="badgeMode" class="lencana-mode">Mode Publik</span>
+      <button type="button" id="btnAdmin" class="tombol emas"></button>
+    </div>
+  </div>
+</header>
+
+<main class="wadah">
+  <section class="statistik" id="statistik" aria-label="Statistik jamaah"></section>
+  <section class="iuran" id="ringkasanIuran" aria-label="Iuran terkumpul"></section>
+
+  <section class="panel">
+    <div class="alat">
+      <input type="search" id="inputCari" class="cari" placeholder="Cari nama atau peran..." aria-label="Cari nama atau peran">
+      <select id="filterStatus" aria-label="Saring status">
+        <option value="">Semua jamaah</option>
+        <option value="paspor">Paspor belum siap</option>
+        <option value="dp">Belum DP</option>
+        <option value="lunas">Belum lunas</option>
+      </select>
+      <div id="alatAdmin" class="alat-admin" hidden>
+        <button type="button" class="tombol utama" id="btnTambah"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Tambah</button>
+        <button type="button" class="tombol" id="btnCsv">Ekspor CSV</button>
+        <button type="button" class="tombol" id="btnCadangkan">Cadangkan</button>
+        <button type="button" class="tombol" id="btnPulihkan">Pulihkan</button>
+        <button type="button" class="tombol" id="btnGantiPin">Ganti PIN</button>
+        <input type="file" id="fileCadangan" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <table>
+      <thead><tr id="kepalaTabel"></tr></thead>
+      <tbody id="isiTabel"></tbody>
+    </table>
+    <p id="kosong" class="kosong" hidden></p>
+  </section>
+  <p class="catatan">Data tersimpan hanya di browser perangkat ini dan tidak otomatis tampil di perangkat lain.</p>
+</main>
+
+<dialog id="dialogPin" aria-labelledby="judulPin">
+  <form id="formPin" novalidate>
+    <h2 id="judulPin"></h2>
+    <p id="ketPin"></p>
+    <label><span id="labelPin">PIN</span>
+      <input type="password" id="inputPin" inputmode="numeric" autocomplete="off" maxlength="12">
+    </label>
+    <label id="barisUlang">Ulangi PIN
+      <input type="password" id="inputPinUlang" inputmode="numeric" autocomplete="off" maxlength="12">
+    </label>
+    <p id="galatPin" class="galat" role="alert" hidden></p>
+    <div class="kaki">
+      <button type="button" class="tombol" data-tutup>Batal</button>
+      <button type="submit" class="tombol emas" id="btnPin">Masuk</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogForm" aria-labelledby="judulForm">
+  <form id="formJamaah" novalidate>
+    <h2 id="judulForm"></h2>
+    <label>Nama Lengkap &amp; Gelar <input type="text" id="fNama" maxlength="100" autocomplete="off"></label>
+    <label>Peran / Tugas Rombongan <input type="text" id="fPeran" maxlength="60" placeholder="Contoh: Bendahara / Anggota" autocomplete="off"></label>
+    <div class="dua">
+      <label>No. Paspor <input type="text" id="fNoPaspor" maxlength="15" autocapitalize="characters" autocomplete="off"></label>
+      <label>No. WhatsApp <input type="tel" id="fTelp" maxlength="20" autocomplete="off"></label>
+      <label>Paspor
+        <select id="fPaspor"><option>Belum</option><option>Siap</option></select>
+      </label>
+      <label>Status DP
+        <select id="fDP"><option>Belum DP</option><option>DP Lunas</option></select>
+      </label>
+      <label>Pelunasan
+        <select id="fLunas"><option>Belum</option><option>Lunas</option></select>
+      </label>
+    </div>
+    <p id="galatForm" class="galat" role="alert" hidden></p>
+    <div class="kaki">
+      <button type="button" class="tombol" data-tutup>Batal</button>
+      <button type="submit" class="tombol utama">Simpan Data</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogYakin" aria-labelledby="judulYakin">
+  <h2 id="judulYakin"></h2>
+  <p id="ketYakin"></p>
+  <div class="kaki">
+    <button type="button" class="tombol" data-tutup>Batal</button>
+    <button type="button" class="tombol bahaya" id="btnYakin"></button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===== PENGATURAN: ubah di sini ===== */
+  const KAPASITAS = 20;
+  const TOTAL_ACARA = 5; // jumlah pertemuan untuk hitungan kehadiran
+  const IURAN = [
+    { key: 'iuran1', nama: 'Kereta Cepat', harga: 950000 },
+    { key: 'iuran2', nama: 'City Tour Thaif', harga: 450000 },
+    { key: 'iuran3', nama: 'Syal & ID', harga: 150000 }
+  ];
+  // Jangan menulis nomor paspor atau telepon di sini: isi kode bisa dibaca siapa pun.
+  const DATA_AWAL = [
+    { id: 1, nama: 'H. Ahmad Fauzi bin Abdullah', peran: 'Amir Safar (Ketua)', paspor: 'Siap', dp: 'DP Lunas', lunas: 'Lunas', iuran1: true, iuran2: true, iuran3: true, absen: 5 },
+    { id: 2, nama: 'Siti Aminah binti Sulaiman', peran: 'Bendahara Kafilah', paspor: 'Siap', dp: 'DP Lunas', lunas: 'Lunas', iuran1: true, iuran2: true, iuran3: true, absen: 4 },
+    { id: 3, nama: 'Muhammad Rizky Pratama', peran: 'Tim Transportasi', paspor: 'Siap', dp: 'DP Lunas', lunas: 'Lunas', iuran1: true, iuran2: false, iuran3: true, absen: 3 }
+  ];
+  /* ==================================== */
+
+  const KUNCI_DATA = 'umroh_jamaah_v1'; // sama dengan versi lama, data lama tetap terbaca
+  const KUNCI_PIN = 'umroh_pin_v1';
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+
+  let isAdmin = false;
+  let idEdit = null;
+  let modePin = 'masuk';
+  let aksiYakin = null;
+  let timerToast;
+
+  function toast(pesan) {
+    $('toast').textContent = pesan;
+    $('toast').hidden = false;
+    clearTimeout(timerToast);
+    timerToast = setTimeout(() => { $('toast').hidden = true; }, 4000);
+  }
+
+  /* ---------- Penyimpanan ---------- */
+  function baca(kunci) {
+    try { return localStorage.getItem(kunci); } catch { return null; }
+  }
+  function tulis(kunci, nilai) {
+    try { localStorage.setItem(kunci, nilai); return true; } catch { return false; }
+  }
+
+  // Merapikan data dari versi lama atau berkas cadangan.
+  function rapikan(daftar) {
+    if (!Array.isArray(daftar)) throw new Error('Format data salah');
+    const idTerpakai = new Set();
+    let idBaru = Date.now();
+    return daftar.filter(j => j && typeof j === 'object' && String(j.nama ?? '').trim()).map(j => {
+      let id = Number(j.id);
+      if (!Number.isSafeInteger(id) || idTerpakai.has(id)) {
+        while (idTerpakai.has(idBaru)) idBaru++;
+        id = idBaru;
+      }
+      idTerpakai.add(id);
+      const hasil = {
+        id,
+        nama: String(j.nama).trim(),
+        peran: String(j.peran ?? '').trim(),
+        noPaspor: String(j.noPaspor ?? '').trim(),
+        telp: String(j.telp ?? '').trim(),
+        paspor: j.paspor === 'Siap' ? 'Siap' : 'Belum',
+        dp: j.dp === 'DP Lunas' ? 'DP Lunas' : 'Belum DP',
+        lunas: j.lunas === 'Lunas' ? 'Lunas' : 'Belum',
+        absen: Math.min(TOTAL_ACARA, Math.max(0, Math.trunc(Number(j.absen)) || 0))
+      };
+      IURAN.forEach(i => { hasil[i.key] = j[i.key] === true; });
+      return hasil;
+    });
+  }
+
+  function muat() {
+    const mentah = baca(KUNCI_DATA);
+    if (mentah === null) return rapikan(DATA_AWAL);
+    try {
+      return rapikan(JSON.parse(mentah));
+    } catch {
+      tulis(KUNCI_DATA + '_rusak', mentah); // salinan disimpan, tidak dibuang
+      toast('Data tersimpan rusak. Pulihkan dari berkas cadangan.');
+      return [];
+    }
+  }
+
+  let daftar = muat();
+
+  // Mengembalikan false bila gagal, supaya tampilan tidak mengaku sudah tersimpan.
+  function simpan(daftarBaru) {
+    if (!tulis(KUNCI_DATA, JSON.stringify(daftarBaru))) {
+      toast('Gagal menyimpan: penyimpanan browser penuh atau diblokir.');
+      render();
+      return false;
+    }
+    daftar = daftarBaru;
+    render();
+    return true;
+  }
+  const ubah = (id, perubahan) => simpan(daftar.map(j => j.id === id ? { ...j, ...perubahan } : j));
+
+  /* ---------- Tampilan ---------- */
+  function nomorWa(telp) {
+    let n = telp.replace(/\D/g, '');
+    if (n.startsWith('0')) n = '62' + n.slice(1);
+    else if (n.startsWith('8')) n = '62' + n;
+    return /^\d{10,15}$/.test(n) ? n : '';
+  }
+
+  function tautanWa(j) {
+    const kurang = [];
+    if (j.paspor !== 'Siap') kurang.push('- Paspor');
+    if (j.dp !== 'DP Lunas') kurang.push('- Pembayaran DP');
+    if (j.lunas !== 'Lunas') kurang.push('- Pelunasan');
+    let pesan = `Assalamu'alaikum ${j.nama},\n`;
+    if (kurang.length) pesan += `\nMohon melengkapi persyaratan umroh berikut:\n${kurang.join('\n')}\n\nJazakumullahu khairan.`;
+    return `https://wa.me/${nomorWa(j.telp)}?text=${encodeURIComponent(pesan)}`;
+  }
+
+  function barisHtml(j, no) {
+    const iuran = IURAN.map(i => `
+      <td data-label="${esc(i.nama)}"><input type="checkbox" data-aksi="iuran" data-id="${j.id}" data-field="${i.key}"
+        aria-label="${esc(i.nama + ' - ' + j.nama)}" ${j[i.key] ? 'checked' : ''} ${isAdmin ? '' : 'disabled'}></td>`).join('');
+    const tombolHadir = (aksi, label, ikon, mati) => isAdmin
+      ? `<button type="button" class="ikon" data-aksi="${aksi}" data-id="${j.id}" aria-label="${label} kehadiran ${esc(j.nama)}" ${mati ? 'disabled' : ''}>${ikon}</button>` : '';
+    const wa = nomorWa(j.telp)
+      ? `<a class="ikon wa" href="${esc(tautanWa(j))}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp ${esc(j.nama)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : '';
+    return `<tr>
+      <td class="no">${no}</td>
+      <td class="kiri">
+        <div class="nama">${esc(j.nama)}</div>
+        <div class="peran">${esc(j.peran || 'Anggota')}</div>
+        ${isAdmin ? `<div class="rahasia">Paspor: ${esc(j.noPaspor || '-')} • WA: ${esc(j.telp || '-')}</div>` : ''}
+      </td>
+      <td data-label="Paspor"><span class="cap ${j.paspor === 'Siap' ? 'siap' : ''}">${j.paspor}</span></td>
+      <td data-label="Status DP"><span class="cap ${j.dp === 'DP Lunas' ? 'dp' : ''}">${j.dp}</span></td>
+      <td data-label="Pelunasan"><span class="cap ${j.lunas === 'Lunas' ? 'lunas' : ''}">${j.lunas}</span></td>
+      ${iuran}
+      <td class="hadir-sel" data-label="Kehadiran"><span class="hadir">
+        ${tombolHadir('kurang', 'Kurangi', '−', j.absen <= 0)} ${j.absen}/${TOTAL_ACARA} ${tombolHadir('tambah', 'Tambah', '+', j.absen >= TOTAL_ACARA)}
+      </span></td>
+      ${isAdmin ? `<td class="aksi-sel"><span class="aksi">${wa}
+        <button type="button" class="ikon" data-aksi="edit" data-id="${j.id}" aria-label="Edit ${esc(j.nama)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+        <button type="button" class="ikon hapus" data-aksi="hapus" data-id="${j.id}" aria-label="Hapus ${esc(j.nama)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+      </span></td>` : ''}
+    </tr>`;
+  }
+
+  function render() {
+    // Ingat elemen yang sedang dipakai agar fokus keyboard tidak hilang.
+    const f = document.activeElement?.dataset ?? {};
+    const pemilih = f.aksi ? `[data-aksi="${f.aksi}"][data-id="${f.id}"]${f.field ? `[data-field="${f.field}"]` : ''}` : '';
+
+    $('badgeMode').textContent = isAdmin ? 'Mode Admin Aktif' : 'Mode Publik';
+    $('badgeMode').classList.toggle('admin', isAdmin);
+    $('btnAdmin').innerHTML = `<i class="fa-solid fa-lock" aria-hidden="true"></i> ${isAdmin ? 'Keluar Admin' : 'Masuk Mode Admin'}`;
+    $('alatAdmin').hidden = !isAdmin;
+
+    const hitung = uji => daftar.filter(uji).length;
+    const kartu = (label, nilai, warna, ket = '') => `<div class="kartu"><span>${esc(label)}</span><strong style="color:${warna}">${nilai}${ket ? ` <small>${ket}</small>` : ''}</strong></div>`;
+    $('statistik').innerHTML =
+      kartu('Total Jamaah', daftar.length, 'var(--teks)', '/ ' + KAPASITAS) +
+      kartu('Paspor Siap', hitung(j => j.paspor === 'Siap'), 'var(--hijau-2)') +
+      kartu('DP Lunas', hitung(j => j.dp === 'DP Lunas'), 'var(--biru)') +
+      kartu('Pelunasan Penuh', hitung(j => j.lunas === 'Lunas'), 'var(--nila)');
+
+    let total = 0;
+    $('ringkasanIuran').innerHTML = IURAN.map(i => {
+      const n = hitung(j => j[i.key]);
+      total += n * i.harga;
+      return kartu(i.nama, rupiah(n * i.harga), 'var(--teks)', n + ' orang');
+    }).join('') + kartu('Total Iuran Terkumpul', rupiah(total), 'var(--hijau-2)');
+
+    $('kepalaTabel').innerHTML = '<th scope="col">No</th><th scope="col" class="kiri">Nama Jamaah &amp; Peran</th><th scope="col">Paspor</th><th scope="col">Status DP</th><th scope="col">Pelunasan</th>' +
+      IURAN.map(i => `<th scope="col">${esc(i.nama)}<br>${rupiah(i.harga)}</th>`).join('') +
+      '<th scope="col">Kehadiran</th>' + (isAdmin ? '<th scope="col" class="aksi-sel">Aksi</th>' : '');
+
+    const kata = $('inputCari').value.trim().toLowerCase();
+    const saring = $('filterStatus').value;
+    const tampil = daftar.map((j, i) => ({ j, no: i + 1 })).filter(({ j }) =>
+      (j.nama + '\n' + j.peran).toLowerCase().includes(kata) &&
+      (saring !== 'paspor' || j.paspor !== 'Siap') &&
+      (saring !== 'dp' || j.dp !== 'DP Lunas') &&
+      (saring !== 'lunas' || j.lunas !== 'Lunas'));
+    $('isiTabel').innerHTML = tampil.map(({ j, no }) => barisHtml(j, no)).join('');
+    $('kosong').hidden = tampil.length > 0;
+    $('kosong').textContent = daftar.length ? 'Tidak ada jamaah yang cocok.' : 'Belum ada data jamaah.';
+
+    if (pemilih) document.querySelector(pemilih)?.focus();
+  }
+
+  /* ---------- PIN admin ---------- */
+  async function acak(pin, garam) {
+    const teks = garam + ':' + pin;
+    if (globalThis.crypto?.subtle) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(teks));
+      return 'sha:' + [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 2166136261; // cadangan untuk halaman tanpa HTTPS
+    for (const c of teks) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return 'fnv:' + (h >>> 0).toString(16);
+  }
+
+  function pinTersimpan() {
+    try {
+      const p = JSON.parse(baca(KUNCI_PIN));
+      return p?.garam && p?.hash ? p : null;
+    } catch { return null; }
+  }
+
+  function galat(id, pesan) {
+    $(id).textContent = pesan;
+    $(id).hidden = !pesan;
+  }
+
+  function bukaPin(mode) {
+    modePin = mode;
+    const buat = mode === 'buat';
+    $('formPin').reset();
+    galat('galatPin', '');
+    $('judulPin').textContent = buat ? (isAdmin ? 'Ganti PIN Admin' : 'Buat PIN Admin') : 'Autentikasi Admin';
+    $('ketPin').textContent = buat
+      ? 'Buat PIN 6-12 angka lalu catat. PIN yang lupa tidak bisa dipulihkan.'
+      : 'Masukkan PIN untuk mengelola data jamaah.';
+    $('labelPin').textContent = buat ? 'PIN baru' : 'PIN';
+    $('barisUlang').hidden = !buat;
+    $('btnPin').textContent = buat ? 'Simpan PIN' : 'Masuk';
+    if (!$('dialogPin').open) $('dialogPin').showModal();
+    $('inputPin').focus();
+  }
+
+  $('formPin').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pin = $('inputPin').value;
+    if (modePin === 'buat') {
+      if (!/^\d{6,12}$/.test(pin)) return galat('galatPin', 'PIN harus 6-12 angka.');
+      if (pin !== $('inputPinUlang').value) return galat('galatPin', 'Kedua PIN tidak sama.');
+      const garam = Date.now().toString(36) + Math.random().toString(36).slice(2);
+      if (!tulis(KUNCI_PIN, JSON.stringify({ garam, hash: await acak(pin, garam) }))) {
+        return galat('galatPin', 'Browser menolak menyimpan PIN.');
+      }
+    } else {
+      const p = pinTersimpan();
+      if (!p || await acak(pin, p.garam) !== p.hash) {
+        $('inputPin').value = '';
+        $('inputPin').focus();
+        return galat('galatPin', 'PIN salah.');
+      }
+    }
+    isAdmin = true;
+    $('dialogPin').close();
+    render();
+    toast(modePin === 'buat' ? 'PIN tersimpan. Mode Admin aktif.' : 'Mode Admin aktif.');
+  });
+
+  $('btnAdmin').addEventListener('click', () => {
+    if (!isAdmin) return bukaPin(pinTersimpan() ? 'masuk' : 'buat');
+    isAdmin = false;
+    render();
+    toast('Keluar dari Mode Admin.');
+  });
+  $('btnGantiPin').addEventListener('click', () => bukaPin('buat'));
+
+  /* ---------- Tambah / edit ---------- */
+  function bukaForm(j) {
+    if (!j && daftar.length >= KAPASITAS) return toast(`Kapasitas ${KAPASITAS} jamaah sudah penuh.`);
+    idEdit = j ? j.id : null;
+    $('formJamaah').reset(); // status kembali ke "Belum" untuk jamaah baru
+    galat('galatForm', '');
+    $('judulForm').textContent = j ? 'Edit Data Jamaah' : 'Tambah Jamaah Baru';
+    if (j) {
+      $('fNama').value = j.nama; $('fPeran').value = j.peran;
+      $('fNoPaspor').value = j.noPaspor; $('fTelp').value = j.telp;
+      $('fPaspor').value = j.paspor; $('fDP').value = j.dp; $('fLunas').value = j.lunas;
+    }
+    $('dialogForm').showModal();
+    $('fNama').focus();
+  }
+
+  // Lunas berarti DP pasti sudah masuk.
+  $('fLunas').addEventListener('change', () => { if ($('fLunas').value === 'Lunas') $('fDP').value = 'DP Lunas'; });
+  $('fDP').addEventListener('change', () => { if ($('fDP').value === 'Belum DP') $('fLunas').value = 'Belum'; });
+
+  $('formJamaah').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    const isi = {
+      nama: $('fNama').value.trim(), peran: $('fPeran').value.trim(),
+      noPaspor: $('fNoPaspor').value.replace(/\s/g, '').toUpperCase(), telp: $('fTelp').value.trim(),
+      paspor: $('fPaspor').value, dp: $('fDP').value, lunas: $('fLunas').value
+    };
+    if (!isi.nama) return galat('galatForm', 'Nama jamaah wajib diisi.');
+    if (isi.telp && !nomorWa(isi.telp)) return galat('galatForm', 'Nomor WhatsApp tidak valid. Contoh: 081234567890');
+    const kembar = isi.noPaspor && daftar.find(j => j.id !== idEdit && j.noPaspor.toUpperCase() === isi.noPaspor);
+    if (kembar) return galat('galatForm', `Nomor paspor sudah dipakai ${kembar.nama}.`);
+
+    let berhasil;
+    if (idEdit !== null) {
+      berhasil = ubah(idEdit, isi);
+    } else {
+      if (daftar.length >= KAPASITAS) return galat('galatForm', 'Kapasitas sudah penuh.');
+      const id = Math.max(Date.now(), ...daftar.map(j => j.id + 1));
+      berhasil = simpan([...daftar, ...rapikan([{ ...isi, id }])]); // iuran kosong, kehadiran 0
+    }
+    if (!berhasil) return galat('galatForm', 'Data gagal disimpan di browser ini.');
+    $('dialogForm').close();
+    toast('Data tersimpan.');
+  });
+  $('btnTambah').addEventListener('click', () => bukaForm(null));
+
+  /* ---------- Konfirmasi ---------- */
+  function yakin(judul, ket, label, aksi) {
+    $('judulYakin').textContent = judul;
+    $('ketYakin').textContent = ket;
+    $('btnYakin').textContent = label;
+    aksiYakin = aksi;
+    $('dialogYakin').showModal();
+  }
+  $('btnYakin').addEventListener('click', () => { $('dialogYakin').close(); aksiYakin?.(); });
+  document.querySelectorAll('[data-tutup]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  /* ---------- Aksi di tabel ---------- */
+  $('isiTabel').addEventListener('click', e => {
+    const b = e.target.closest('button[data-aksi]');
+    if (!b || !isAdmin) return;
+    const j = daftar.find(x => x.id === Number(b.dataset.id));
+    if (!j) return;
+    if (b.dataset.aksi === 'edit') bukaForm(j);
+    if (b.dataset.aksi === 'kurang') ubah(j.id, { absen: Math.max(0, j.absen - 1) });
+    if (b.dataset.aksi === 'tambah') ubah(j.id, { absen: Math.min(TOTAL_ACARA, j.absen + 1) });
+    if (b.dataset.aksi === 'hapus') {
+      yakin('Hapus jamaah?', `Data ${j.nama} akan dihapus permanen.`, 'Hapus', () => {
+        if (simpan(daftar.filter(x => x.id !== j.id))) toast('Data dihapus.');
+      });
+    }
+  });
+  $('isiTabel').addEventListener('change', e => {
+    const c = e.target.closest('[data-aksi="iuran"]');
+    if (c && isAdmin) ubah(Number(c.dataset.id), { [c.dataset.field]: c.checked });
+  });
+  $('inputCari').addEventListener('input', render);
+  $('filterStatus').addEventListener('change', render);
+
+  /* ---------- Ekspor, cadangan, pemulihan ---------- */
+  function unduh(isi, nama, tipe) {
+    const url = URL.createObjectURL(new Blob([isi], { type: tipe }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: nama });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  function tanggal() {
+    const d = new Date();
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  }
+
+  $('btnCsv').addEventListener('click', () => {
+    const sel = v => {
+      let t = String(v);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // cegah dibaca sebagai rumus
+      return '"' + t.replace(/"/g, '""') + '"';
+    };
+    // Tanda hubung menjaga angka 0 di depan nomor saat dibuka di Excel.
+    const telp = t => t.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1-');
+    const baris = [['No', 'Nama', 'Peran', 'No. Paspor', 'WhatsApp', 'Paspor', 'DP', 'Pelunasan', ...IURAN.map(i => i.nama), 'Kehadiran']];
+    daftar.forEach((j, i) => baris.push([i + 1, j.nama, j.peran, j.noPaspor, telp(j.telp), j.paspor, j.dp, j.lunas,
+      ...IURAN.map(x => j[x.key] ? 'Sudah' : 'Belum'), `${j.absen} dari ${TOTAL_ACARA}`]));
+    unduh('\uFEFF' + baris.map(b => b.map(sel).join(';')).join('\r\n'), `jamaah-umroh-${tanggal()}.csv`, 'text/csv;charset=utf-8');
+  });
+
+  $('btnCadangkan').addEventListener('click', () => {
+    unduh(JSON.stringify(daftar, null, 2), `cadangan-umroh-${tanggal()}.json`, 'application/json');
+  });
+  $('btnPulihkan').addEventListener('click', () => $('fileCadangan').click());
+  $('fileCadangan').addEventListener('change', async e => {
+    const berkas = e.target.files[0];
+    e.target.value = '';
+    if (!berkas) return;
+    try {
+      const baru = rapikan(JSON.parse(await berkas.text()));
+      if (!baru.length) throw new Error('kosong');
+      if (baru.length > KAPASITAS) return toast(`Berkas berisi ${baru.length} jamaah, melebihi kapasitas ${KAPASITAS}.`);
+      yakin('Pulihkan cadangan?', `${daftar.length} data sekarang akan diganti dengan ${baru.length} data dari berkas.`, 'Ganti Data', () => {
+        if (simpan(baru)) toast('Cadangan dipulihkan.');
+      });
+    } catch {
+      toast('Berkas cadangan tidak valid.');
+    }
+  });
+
+  // Ikuti perubahan dari tab lain di browser yang sama.
+  window.addEventListener('storage', e => {
+    if (e.key === KUNCI_DATA) { daftar = muat(); render(); }
+  });
+
+  $('teksKapasitas').textContent = KAPASITAS;
+  render();
+})();
+</script>
+</body>
+</html>
