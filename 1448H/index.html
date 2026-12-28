@@ -43,7 +43,7 @@
   .kartu span { font-size: 12px; color: var(--redup); }
   .kartu strong { display: block; font-size: 24px; line-height: 1.3; }
   .kartu small { font-size: 13px; font-weight: 400; color: var(--redup); }
-  .iuran { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .iuran { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
   .iuran strong { font-size: 17px; }
 
   .panel { background: #fff; border: 1px solid var(--garis); border-radius: 16px; overflow: hidden; }
@@ -56,9 +56,10 @@
   }
 
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .gulir { overflow-x: auto; }
   th { padding: 10px 8px; font-size: 11px; text-align: center; background: #f1f5f9; color: #475569; }
   td { padding: 10px 8px; text-align: center; border-top: 1px solid var(--garis); }
-  th.kiri, td.kiri { text-align: left; }
+  th.kiri, td.kiri { text-align: left; min-width: 230px; }
   td .nama { font-weight: 700; overflow-wrap: anywhere; }
   td .peran { font-size: 12px; color: var(--redup); overflow-wrap: anywhere; }
   td .rahasia { font-size: 12px; color: #92400e; overflow-wrap: anywhere; }
@@ -74,6 +75,11 @@
   .ikon.wa { background: #dcfce7; color: #166534; }
   .ikon.hapus { background: #ffe4e6; color: var(--merah); }
   .aksi { display: inline-flex; gap: 6px; }
+  .baris-iuran { display: grid; grid-template-columns: 1fr 112px 42px; gap: 8px; margin-top: 10px; align-items: center; }
+  .baris-iuran .ikon { width: 42px; height: 42px; font-size: 20px; }
+  #inputScan { width: 100%; padding: 12px; border: 2px dashed #94a3b8; border-radius: 9px; }
+  #lihatScan { margin-top: 10px; color: inherit; }
+  #pratinjau { display: block; width: 100%; max-height: 38vh; object-fit: contain; margin-top: 10px; border-radius: 8px; background: #f1f5f9; }
   .kosong { padding: 36px 16px; text-align: center; color: var(--redup); }
   .catatan { margin-top: 14px; font-size: 12px; color: var(--redup); }
 
@@ -98,6 +104,7 @@
     tbody tr:first-child { border-top: 0; }
     td { display: block; padding: 0; border: 0; text-align: left; }
     td.no { display: none; }
+    td.kiri { min-width: 0; }
     td.kiri, td.hadir-sel, td.aksi-sel { grid-column: 1 / -1; }
     td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; color: var(--redup); }
     .ikon { width: 42px; height: 42px; }
@@ -183,9 +190,13 @@
     <button type="button" class="ubin" id="btnHotel">Kartu Hotel<small>Tunjukkan ke sopir</small></button>
     <button type="button" class="ubin darurat" id="btnDarurat">Darurat<small>Kirim lokasi ke ketua</small></button>
   </div>
+  <section class="panel isi" style="margin-bottom:14px" aria-labelledby="judulPaspor">
+    <h3 id="judulPaspor">Foto Paspor</h3>
+    <p id="statusScan"></p>
+    <button type="button" class="tombol raksasa utama" id="btnScanSaya"></button>
+  </section>
   <section class="panel isi" aria-labelledby="judulStatus"><h3 id="judulStatus">Status Saya</h3><dl id="statusSaya"></dl></section>
   <p class="catatan besar" id="ketSegar" role="status"></p>
-  <button type="button" class="tombol" id="btnKeluarJamaah">Keluar dari HP ini</button>
 </main>
 
 <main class="wadah" id="layarAdmin" hidden>
@@ -199,21 +210,23 @@
       <select id="filterStatus" aria-label="Saring status">
         <option value="">Semua jamaah</option>
         <option value="paspor">Paspor belum siap</option>
+        <option value="scan">Belum unggah foto paspor</option>
         <option value="dp">Belum DP</option>
         <option value="lunas">Belum lunas</option>
       </select>
       <div id="alatAdmin" class="alat-admin" hidden>
         <button type="button" class="tombol utama" id="btnTambah"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Tambah</button>
         <button type="button" class="tombol emas" id="btnUnggahLama" hidden></button>
+        <button type="button" class="tombol" id="btnAturIuran">Atur Iuran</button>
         <button type="button" class="tombol" id="btnCadangkan">Cadangkan</button>
         <button type="button" class="tombol" id="btnPulihkan">Pulihkan</button>
         <input type="file" id="fileCadangan" accept=".json,application/json" hidden>
       </div>
     </div>
-    <table>
+    <div class="gulir"><table>
       <thead><tr id="kepalaTabel"></tr></thead>
       <tbody id="isiTabel"></tbody>
-    </table>
+    </table></div>
     <p id="kosong" class="kosong" hidden></p>
   </section>
   <p class="catatan"><button type="button" class="tombol" id="btnMuat">Muat ulang</button> <span id="status" role="status"></span></p>
@@ -294,6 +307,40 @@
   </form>
 </dialog>
 
+<dialog id="dialogIuran" aria-labelledby="judulIuran">
+  <form id="formIuran" novalidate>
+    <h2 id="judulIuran">Atur Iuran</h2>
+    <p>Ubah nama atau harga (Rp). Centang jamaah tetap tersimpan, dan total dihitung ulang dengan harga baru.</p>
+    <div id="barisIuran"></div>
+    <button type="button" class="tombol" id="btnTambahIuran" style="margin-top:12px">+ Tambah iuran</button>
+    <p id="galatIuran" class="galat" role="alert" hidden></p>
+    <div class="kaki">
+      <button type="button" class="tombol" data-tutup>Batal</button>
+      <button type="submit" class="tombol utama" id="btnSimpanIuran">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogScan" aria-labelledby="judulScan">
+  <form id="formScan" novalidate>
+    <h2 id="judulScan">Foto Paspor</h2>
+    <p id="ketScan"></p>
+    <p>Foto halaman data diri: seluruh halaman masuk, tulisan terbaca, tanpa pantulan cahaya. Bisa JPG, PNG, atau PDF.</p>
+    <a id="lihatScan" class="tombol" target="_blank" rel="noopener noreferrer">Lihat scan di Google Drive</a>
+    <label>Pilih foto atau PDF
+      <input type="file" id="inputScan" accept="image/jpeg,image/png,application/pdf">
+    </label>
+    <img id="pratinjau" alt="Pratinjau foto paspor yang dipilih" hidden>
+    <p id="galatScan" class="galat" role="alert" hidden></p>
+    <div class="kaki">
+      <button type="button" class="tombol" data-tutup>Tutup</button>
+      <button type="submit" class="tombol utama" id="btnKirimScan">Kirim</button>
+    </div>
+    <button type="button" class="tombol" id="btnHapusScan" style="width:100%;margin-top:10px">Hapus scan ini</button>
+    <p style="margin-top:12px">Berkas disimpan di Google Drive pengelola rombongan. Jamaah lain tidak bisa membukanya.</p>
+  </form>
+</dialog>
+
 <dialog id="dialogYakin" aria-labelledby="judulYakin">
   <h2 id="judulYakin"></h2>
   <p id="ketYakin"></p>
@@ -318,7 +365,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
 
-  // Kapasitas, jumlah acara, dan harga iuran diatur di Code.gs.
+  // Kapasitas dan jumlah acara diatur di Code.gs, iuran lewat tombol Atur Iuran.
   let atur = { kapasitas: 20, totalAcara: 5, iuran: [] };
   let daftar = [];
   let isAdmin = false;
@@ -350,9 +397,9 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   }
 
   /* ---------- Hubungan ke server ---------- */
-  async function kirim(isi) {
+  async function kirim(isi, batas = 45000) {
     const batal = new AbortController();
-    const timer = setTimeout(() => batal.abort(), 45000);
+    const timer = setTimeout(() => batal.abort(), batas);
     let r;
     try {
       // Tanpa header Content-Type agar browser tidak mengirim preflight, yang ditolak Apps Script.
@@ -374,7 +421,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const tokenSaatIni = token;
     menunggu++;
     tampilStatus();
-    const janji = antrean.then(() => kirim({ aksi, token: tokenSaatIni, ...isi })).then(r => {
+    const janji = antrean.then(() => kirim({ aksi, token: tokenSaatIni, ...isi }, aksi === 'unggahPaspor' ? 180000 : 45000)).then(r => {
       if (aksi === 'masuk') setToken(r.token);
       else if (token !== tokenSaatIni) return r; // sudah keluar atau ganti sesi
       terima(r, menunggu > 1);
@@ -487,14 +534,6 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     kode = k;
     muatJamaah();
   });
-  $('btnKeluarJamaah').addEventListener('click', () => {
-    yakin('Keluar dari HP ini?', 'Untuk masuk lagi, buka tautan dari ketua rombongan. Hitungan tawaf dan sa\'i ikut terhapus.', 'Keluar', () => {
-      lupakanJamaah();
-      ['tawaf', 'sai'].forEach(x => { simpanan.hapus(x); delete memori[x]; });
-      $('inputKode').value = '';
-      render();
-    });
-  });
 
   function renderJamaah() {
     const { saya, iuran, totalAcara, waktu } = profil;
@@ -502,6 +541,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     $('peranSaya').textContent = saya.peran || 'Anggota';
     $('ketTawaf').textContent = hitungan('tawaf') + ' dari 7';
     $('ketSai').textContent = hitungan('sai') + ' dari 7';
+    $('statusScan').textContent = saya.adaScan ? 'Sudah diunggah. Jazakumullahu khairan.' : 'Belum diunggah.';
+    $('btnScanSaya').textContent = saya.adaScan ? 'Ganti foto paspor' : 'Unggah foto paspor';
     const baris = (label, nilai, sudah) => `<div><dt>${esc(label)}</dt><dd class="${sudah ? 'sudah' : 'belum'}">${esc(nilai)}</dd></div>`;
     $('statusSaya').innerHTML =
       baris('Paspor', saya.paspor === 'Siap' ? 'Siap' : 'Belum siap', saya.paspor === 'Siap') +
@@ -511,6 +552,117 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       baris('Kehadiran', `${saya.absen} dari ${totalAcara}`, true);
     $('ketSegar').textContent = 'Data per ' + new Date(waktu).toLocaleString('id-ID', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   }
+
+  /* ---------- Unggah foto paspor (jamaah dan admin) ---------- */
+  const MAKS_FILE = 5 * 1024 * 1024;
+  let scanUntuk = null; // data jamaah bila dibuka admin, null bila jamaah sendiri
+  let scanBlob = null;
+  function pasangScan(blob) {
+    if ($('pratinjau').src) URL.revokeObjectURL($('pratinjau').src);
+    $('pratinjau').removeAttribute('src');
+    scanBlob = blob;
+    const gambar = !!blob && blob.type !== 'application/pdf';
+    $('pratinjau').hidden = !gambar;
+    if (gambar) $('pratinjau').src = URL.createObjectURL(blob);
+    $('btnKirimScan').disabled = !blob;
+  }
+  function bukaScan(j) {
+    scanUntuk = j;
+    const ada = j ? !!j.filePaspor : profil.saya.adaScan;
+    $('formScan').reset();
+    pasangScan(null);
+    galat('galatScan', '');
+    $('ketScan').textContent = (j ? j.nama + '. ' : '') + (ada ? 'Foto sudah ada. Kirim foto baru untuk menggantinya.' : 'Belum ada foto.');
+    $('lihatScan').hidden = $('btnHapusScan').hidden = !(j && ada);
+    if (j && ada) $('lihatScan').href = 'https://drive.google.com/file/d/' + encodeURIComponent(j.filePaspor) + '/view';
+    $('dialogScan').showModal();
+  }
+  $('btnScanSaya').addEventListener('click', () => bukaScan(null));
+  $('dialogScan').addEventListener('close', () => pasangScan(null)); // jangan simpan foto di memori
+
+  // Foto diperkecil agar cepat terkirim. Data lokasi di dalam foto ikut hilang.
+  async function kecilkan(berkas) {
+    const url = URL.createObjectURL(berkas);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const skala = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * skala);
+      c.height = Math.round(img.naturalHeight * skala);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      const hasil = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88));
+      if (!hasil) throw new Error();
+      return hasil;
+    } catch {
+      throw new Error('Foto tidak bisa dibaca. Pilih foto JPG atau PNG.');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  $('inputScan').addEventListener('change', async () => {
+    const berkas = $('inputScan').files[0];
+    pasangScan(null);
+    galat('galatScan', '');
+    if (!berkas) return;
+    try {
+      const pdf = berkas.type === 'application/pdf';
+      const hasil = pdf ? berkas : await kecilkan(berkas);
+      if ($('inputScan').files[0] !== berkas || !$('dialogScan').open) return; // sudah memilih yang lain
+      if (hasil.size > MAKS_FILE) throw new Error('Ukuran berkas paling besar 5 MB.');
+      pasangScan(hasil);
+    } catch (e) {
+      galat('galatScan', e.message);
+    }
+  });
+  const keBase64 = blob => new Promise((ok, gagal) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(fr.result.split(',')[1]);
+    fr.onerror = () => gagal(new Error('Berkas tidak bisa dibaca.'));
+    fr.readAsDataURL(blob);
+  });
+  $('formScan').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!scanBlob || $('btnKirimScan').disabled) return;
+    galat('galatScan', '');
+    $('btnKirimScan').disabled = $('inputScan').disabled = true;
+    $('btnKirimScan').textContent = 'Mengirim...';
+    try {
+      const isi = await keBase64(scanBlob);
+      if (scanUntuk) {
+        await panggil('unggahPaspor', { id: scanUntuk.id, isi });
+      } else {
+        const kodeIni = kode;
+        const r = await kirim({ aksi: 'unggahPaspor', kode: kodeIni, isi }, 180000);
+        if (kode === kodeIni) {
+          profil = { ...r, waktu: Date.now() };
+          simpanan.tulis('profil', JSON.stringify(profil));
+          render();
+        }
+      }
+      $('dialogScan').close();
+      toast('Foto paspor tersimpan.');
+    } catch (err) {
+      if (err.kode === 'SESI') toast(err.message);
+      galat('galatScan', err.message);
+    } finally {
+      $('inputScan').disabled = false;
+      $('btnKirimScan').disabled = !scanBlob;
+      $('btnKirimScan').textContent = 'Kirim';
+    }
+  });
+  $('btnHapusScan').addEventListener('click', () => {
+    const j = scanUntuk;
+    yakin('Hapus scan paspor?', `Foto paspor ${j.nama} dipindah ke Sampah Google Drive.`, 'Hapus', async () => {
+      await panggil('hapusPaspor', { id: j.id });
+      $('dialogScan').close();
+      toast('Scan paspor dihapus.');
+    });
+  });
 
   /* ---------- Hitung tawaf dan sa'i ---------- */
   let jenis = 'tawaf';
@@ -676,6 +828,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   function tautanWa(j) {
     const kurang = [];
     if (j.paspor !== 'Siap') kurang.push('- Paspor');
+    if (!j.filePaspor) kurang.push('- Foto paspor (unggah lewat tautan di atas)');
     if (j.dp !== 'DP Lunas') kurang.push('- Pembayaran DP');
     if (j.lunas !== 'Lunas') kurang.push('- Pelunasan');
     let pesan = `Assalamu'alaikum ${j.nama},\n\nIni tautan pribadi Anda untuk halaman umroh. Mohon tidak dibagikan:\n${tautanPribadi(j)}\n\nKode masuk: ${j.kode}`;
@@ -698,7 +851,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       <td class="kiri">
         <div class="nama">${esc(j.nama)}</div>
         <div class="peran">${esc(j.peran || 'Anggota')}</div>
-        ${isAdmin ? `<div class="rahasia">Paspor: ${esc(j.noPaspor || '-')} • WA: ${esc(j.telp || '-')}<br>Kode: ${esc(j.kode)}</div>` : ''}
+        ${isAdmin ? `<div class="rahasia">Paspor: ${esc(j.noPaspor || '-')} • WA: ${esc(j.telp || '-')}<br>Kode: ${esc(j.kode)} • Scan paspor: ${j.filePaspor ? 'ada' : 'belum'}</div>` : ''}
       </td>
       <td data-label="Paspor"><span class="cap ${j.paspor === 'Siap' ? 'siap' : ''}">${esc(j.paspor)}</span></td>
       <td data-label="Status DP"><span class="cap ${j.dp === 'DP Lunas' ? 'dp' : ''}">${esc(j.dp)}</span></td>
@@ -708,6 +861,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
         ${tombolHadir('kurang', 'Kurangi', '−', j.absen <= 0)} ${Number(j.absen)}/${atur.totalAcara} ${tombolHadir('tambah', 'Tambah', '+', j.absen >= atur.totalAcara)}
       </span></td>
       ${isAdmin ? `<td class="aksi-sel"><span class="aksi">${wa}
+        <button type="button" class="ikon" data-aksi="scan" data-id="${id}" aria-label="Foto paspor ${esc(j.nama)}"><i class="fa-solid fa-passport" aria-hidden="true"></i></button>
         <button type="button" class="ikon" data-aksi="salin" data-id="${id}" aria-label="Salin tautan ${esc(j.nama)}"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
         <button type="button" class="ikon" data-aksi="edit" data-id="${id}" aria-label="Edit ${esc(j.nama)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
         <button type="button" class="ikon hapus" data-aksi="hapus" data-id="${id}" aria-label="Hapus ${esc(j.nama)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
@@ -764,6 +918,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const tampil = daftar.map((j, i) => ({ j, no: i + 1 })).filter(({ j }) =>
       (j.nama + '\n' + j.peran).toLowerCase().includes(kata) &&
       (saring !== 'paspor' || j.paspor !== 'Siap') &&
+      (saring !== 'scan' || !j.filePaspor) &&
       (saring !== 'dp' || j.dp !== 'DP Lunas') &&
       (saring !== 'lunas' || j.lunas !== 'Lunas'));
     $('isiTabel').innerHTML = tampil.map(({ j, no }) => barisHtml(j, no)).join('');
@@ -874,6 +1029,73 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   });
   $('btnTambah').addEventListener('click', () => bukaForm(null));
 
+  /* ---------- Atur iuran ---------- */
+  const MAKS_IURAN = 8;
+  const angka = t => parseInt(String(t).replace(/\D/g, ''), 10);
+  function tambahBarisIuran(i) {
+    const b = document.createElement('div');
+    b.className = 'baris-iuran';
+    b.dataset.key = i?.key || '';
+    b.innerHTML = `<input type="text" class="n" maxlength="40" placeholder="Nama iuran" aria-label="Nama iuran" autocomplete="off">
+      <input type="text" class="h" inputmode="numeric" maxlength="13" placeholder="Harga" aria-label="Harga dalam rupiah" autocomplete="off">
+      <button type="button" class="ikon hapus" aria-label="Hapus iuran ini">×</button>`;
+    b.querySelector('.n').value = i?.nama || '';
+    b.querySelector('.h').value = i ? i.harga.toLocaleString('id-ID') : '';
+    $('barisIuran').append(b);
+    cekJumlahIuran();
+    return b;
+  }
+  function cekJumlahIuran() {
+    $('btnTambahIuran').disabled = $('barisIuran').children.length >= MAKS_IURAN;
+  }
+  $('btnAturIuran').addEventListener('click', () => {
+    galat('galatIuran', '');
+    $('barisIuran').innerHTML = '';
+    atur.iuran.forEach(tambahBarisIuran);
+    cekJumlahIuran();
+    $('dialogIuran').showModal();
+  });
+  $('btnTambahIuran').addEventListener('click', () => tambahBarisIuran(null).querySelector('.n').focus());
+  $('barisIuran').addEventListener('click', e => {
+    const b = e.target.closest('.hapus');
+    if (b) { b.parentElement.remove(); cekJumlahIuran(); }
+  });
+  $('barisIuran').addEventListener('input', e => {
+    if (!e.target.matches('.h')) return;
+    const n = angka(e.target.value);
+    e.target.value = Number.isNaN(n) ? '' : n.toLocaleString('id-ID');
+  });
+  $('formIuran').addEventListener('submit', e => {
+    e.preventDefault();
+    if ($('btnSimpanIuran').disabled) return;
+    const baru = [...$('barisIuran').children].map(b => ({
+      key: b.dataset.key, nama: b.querySelector('.n').value.trim(), harga: angka(b.querySelector('.h').value)
+    }));
+    if (baru.some(i => !i.nama)) return galat('galatIuran', 'Nama iuran wajib diisi.');
+    const tanpaHarga = baru.find(i => Number.isNaN(i.harga));
+    if (tanpaHarga) return galat('galatIuran', `Harga ${tanpaHarga.nama} belum diisi. Isi 0 bila gratis.`);
+    galat('galatIuran', '');
+    const simpanIuran = async () => {
+      $('btnSimpanIuran').disabled = true;
+      $('btnSimpanIuran').textContent = 'Menyimpan...';
+      try {
+        await panggil('aturIuran', { daftar: baru });
+        $('dialogIuran').close();
+        toast('Daftar iuran tersimpan.');
+      } catch (err) {
+        if (err.kode === 'SESI') toast(err.message);
+        galat('galatIuran', err.message);
+      } finally {
+        $('btnSimpanIuran').disabled = false;
+        $('btnSimpanIuran').textContent = 'Simpan';
+      }
+    };
+    const hilang = atur.iuran.filter(i => !baru.some(b => b.key === i.key))
+      .map(i => ({ nama: i.nama, n: daftar.filter(j => j[i.key]).length })).filter(i => i.n);
+    if (!hilang.length) return simpanIuran();
+    yakin('Hapus iuran yang sudah dibayar?', `Catatan pembayaran ini ikut terhapus: ${hilang.map(i => `${i.nama} (${i.n} orang)`).join(', ')}.`, 'Hapus', simpanIuran);
+  });
+
   /* ---------- Konfirmasi ---------- */
   function yakin(judul, ket, label, aksi) {
     $('judulYakin').textContent = judul;
@@ -895,6 +1117,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const j = daftar.find(x => x.id === b.dataset.id);
     if (!j) return;
     if (b.dataset.aksi === 'edit') bukaForm(j);
+    if (b.dataset.aksi === 'scan') bukaScan(j);
     if (b.dataset.aksi === 'salin') {
       Promise.resolve().then(() => navigator.clipboard.writeText(tautanPribadi(j)))
         .then(() => toast('Tautan pribadi disalin.'), () => toast('Kode ' + j.nama + ': ' + j.kode));
@@ -902,7 +1125,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     if (b.dataset.aksi === 'kurang') ubahCepat(j.id, { absen: Math.max(0, j.absen - 1) });
     if (b.dataset.aksi === 'tambah') ubahCepat(j.id, { absen: Math.min(atur.totalAcara, j.absen + 1) });
     if (b.dataset.aksi === 'hapus') {
-      yakin('Hapus jamaah?', `Data ${j.nama} akan dihapus dari Google Sheet.`, 'Hapus', async () => {
+      yakin('Hapus jamaah?', `Data ${j.nama} akan dihapus dari Google Sheet, dan foto paspornya dipindah ke Sampah Google Drive.`, 'Hapus', async () => {
         await panggil('hapus', { id: j.id });
         toast('Data dihapus.');
       });
@@ -953,8 +1176,19 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   }
 
   $('btnCadangkan').addEventListener('click', () => {
-    unduh(JSON.stringify(daftar, null, 2), `cadangan-umroh-${tanggal()}.json`, 'application/json');
+    unduh(JSON.stringify({ iuran: atur.iuran, jamaah: daftar }, null, 2), `cadangan-umroh-${tanggal()}.json`, 'application/json');
   });
+  // Cocokkan centang menurut nama iuran, karena daftar iuran bisa berubah sejak dicadangkan.
+  function cocokkanIuran(cadangan) {
+    return cadangan.jamaah.map(j => {
+      const hasil = Object.fromEntries(Object.entries(j || {}).filter(([k]) => !/^iuran\d$/.test(k)));
+      atur.iuran.forEach(i => {
+        const asal = cadangan.iuran.find(x => x?.nama?.toLowerCase() === i.nama.toLowerCase());
+        hasil[i.key] = !!asal && j[asal.key] === true;
+      });
+      return hasil;
+    });
+  }
   $('btnPulihkan').addEventListener('click', () => $('fileCadangan').click());
   $('fileCadangan').addEventListener('change', async e => {
     const berkas = e.target.files[0];
@@ -962,6 +1196,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     if (!berkas) return;
     let baru;
     try { baru = JSON.parse(await berkas.text()); } catch { /* ditangani di bawah */ }
+    if (Array.isArray(baru?.jamaah) && Array.isArray(baru.iuran)) baru = cocokkanIuran(baru);
     if (!Array.isArray(baru) || !baru.length) return toast('Berkas cadangan tidak valid.');
     yakin('Pulihkan cadangan?', ketGanti(baru.length), 'Pulihkan', async () => {
       await panggil('pulihkan', { daftar: baru });
