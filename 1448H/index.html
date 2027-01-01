@@ -1123,13 +1123,13 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   $('btnBacaan').addEventListener('click', () => { tahapBuka = jenis; bukaAlat('bacaan'); });
 
   // Rekaman suara di folder suara/, nomor sesuai urutan ARAB. Disimpan di HP agar bisa diputar tanpa internet.
-  const alamatSuara = i => new URL(`suara/${String(i + 1).padStart(2, '0')}.mp3?v=2`, location.href).href;
+  const alamatSuara = i => new URL(`suara/${String(i + 1).padStart(2, '0')}.mp3?v=3`, location.href).href;
   const pemutar = new Audio();
   const rekaman = []; // alamat blob yang siap diputar
   async function simpanSuara() {
     try {
-      if ('caches' in window) await caches.delete('umroh-suara-1'); // rekaman lama dengan qaf yang salah
-      const c = 'caches' in window ? await caches.open('umroh-suara-2') : null;
+      if ('caches' in window) await Promise.all(['umroh-suara-1', 'umroh-suara-2'].map(n => caches.delete(n))); // rekaman lama dengan qaf yang salah
+      const c = 'caches' in window ? await caches.open('umroh-suara-3') : null;
       for (let i = 0; i < ARAB.length; i++) {
         if (rekaman[i]) continue;
         let r = c && await c.match(alamatSuara(i));
