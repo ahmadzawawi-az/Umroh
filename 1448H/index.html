@@ -282,6 +282,7 @@
   </section>
   <section class="panel isi" aria-labelledby="judulStatus"><h3 id="judulStatus">Status Saya</h3><dl id="statusSaya"></dl></section>
   <p class="catatan besar"><button type="button" class="tombol" id="btnSegar">Muat ulang</button> <span id="ketSegar" role="status"></span></p>
+  <p class="redup">Pengelola rombongan dapat melihat kapan halaman ini dibuka dan fitur yang dipakai.</p>
 </main>
 
 <main class="wadah" id="layarAdmin" hidden>
@@ -577,7 +578,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
 
   // Kapasitas dan jumlah acara diatur di Code.gs, iuran lewat tombol Atur Iuran.
-  let atur = { kapasitas: 20, totalAcara: 5, iuran: [] };
+  let atur = { kapasitas: 20, totalAcara: 0, iuran: [] };
   let daftar = [];
   let isAdmin = false;
   let token = '';
@@ -588,6 +589,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   let jadwalSalah = 0;
   let jadwalAdmin = [];
   let barang = [];
+  let riwayatAbsen = []; // semua sesi absen yang sudah ada catatannya (admin)
+  let sesiUbah = ''; // ID sesi lama yang sedang dibetulkan admin
   let absen = null; // sesi absen kumpul yang sedang dibuka (admin)
   let edit = null;
   let idBaru = '';
@@ -654,6 +657,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     info = r.info;
     jadwalSalah = r.jadwalSalah || 0;
     absen = r.absen || null;
+    riwayatAbsen = r.riwayat || [];
     jadwalAdmin = r.jadwal || [];
     barang = r.barang || [];
     isAdmin = true;
@@ -711,6 +715,34 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   }
   const tautanPribadi = j => location.origin + location.pathname + '#k=' + j.kode;
 
+  /* ---------- Log: halaman dibuka dan fitur yang dipakai ---------- */
+  let sudahCatatBuka = false;
+  let jedaJejak = 0;
+  function catatJejak(f) {
+    if (!profil || !kode) return;
+    let j = [];
+    try { j = JSON.parse(simpanan.baca('jejak')) || []; } catch { /* belum ada */ }
+    j.push({ w: Date.now(), f, k: kode });
+    simpanan.tulis('jejak', JSON.stringify(j.slice(-60)));
+    clearTimeout(jedaJejak);
+    jedaJejak = setTimeout(kirimJejak, f === 'buka' ? 1500 : 6000);
+  }
+  async function kirimJejak() {
+    clearTimeout(jedaJejak);
+    let j = [];
+    try { j = JSON.parse(simpanan.baca('jejak')) || []; } catch { /* belum ada */ }
+    const k = kode;
+    const milik = j.filter(x => x.k === k);
+    if (!milik.length || !navigator.onLine) return;
+    simpanan.tulis('jejak', '[]');
+    try { await kirim({ aksi: 'catat', kode: k, jejak: milik.map(x => ({ w: x.w, f: x.f })) }); } catch (e) {
+      if (e.kode === 'KODE') return;
+      let baru = [];
+      try { baru = JSON.parse(simpanan.baca('jejak')) || []; } catch { /* kosong */ }
+      simpanan.tulis('jejak', JSON.stringify([...milik, ...baru].slice(-60))); // dikirim lagi nanti
+    }
+  }
+
   async function muatJamaah() {
     render();
     if (!kode) return;
@@ -734,6 +766,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       $('btnKode').disabled = false;
       $('btnKode').textContent = 'Masuk';
       render();
+      if (profil && !sudahCatatBuka) { sudahCatatBuka = true; catatJejak('buka'); }
     }
   }
 
@@ -830,7 +863,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       baris('DP', saya.dp === 'DP Lunas' ? 'Lunas' : 'Belum', saya.dp === 'DP Lunas') +
       baris('Pelunasan', saya.lunas, saya.lunas === 'Lunas') +
       iuran.map(i => baris(`${i.nama} (${rupiah(i.harga)})`, saya[i.key] ? 'Sudah' : 'Belum', saya[i.key])).join('') +
-      baris('Kehadiran', `${saya.absen} dari ${totalAcara}`, true);
+      baris('Kehadiran', totalAcara ? `${saya.absen} dari ${totalAcara} absen` : 'Belum ada absen', !totalAcara || saya.absen >= totalAcara);
     $('ketSegar').textContent = 'Data per ' + new Date(waktu).toLocaleString('id-ID', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   }
 
@@ -1728,8 +1761,6 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const iuran = atur.iuran.map(i => `
       <td data-label="${esc(i.nama)}"><input type="checkbox" data-aksi="iuran" data-id="${id}" data-field="${esc(i.key)}"
         aria-label="${esc(i.nama + ' - ' + j.nama)}" ${j[i.key] ? 'checked' : ''} ${isAdmin ? '' : 'disabled'}></td>`).join('');
-    const tombolHadir = (aksi, label, tanda, mati) => isAdmin
-      ? `<button type="button" class="ikon" data-aksi="${aksi}" data-id="${id}" aria-label="${label} kehadiran ${esc(j.nama)}" ${mati ? 'disabled' : ''}>${tanda}</button>` : '';
     const wa = nomorWa(j.telp)
       ? `<a class="ikon wa" href="${esc(tautanWa(j))}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp ${esc(j.nama)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : '';
     return `<tr>
@@ -1744,7 +1775,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       <td data-label="Pelunasan"><span class="cap ${j.lunas === 'Lunas' ? 'lunas' : ''}">${esc(j.lunas)}</span>${info.biaya && j.lunas !== 'Lunas' ? `<span class="kecil">Sisa ${rupiah(Math.max(0, info.biaya - totalBayar(j)))}</span>` : ''}</td>
       ${iuran}
       <td class="hadir-sel" data-label="Kehadiran"><span class="hadir">
-        ${tombolHadir('kurang', 'Kurangi', '−', j.absen <= 0)} ${Number(j.absen)}/${atur.totalAcara} ${tombolHadir('tambah', 'Tambah', '+', j.absen >= atur.totalAcara)}
+        ${isAdmin ? `<button type="button" class="tombol" data-aksi="absen" data-id="${id}" aria-label="Kehadiran ${esc(j.nama)} ${Number(j.absen)} dari ${atur.totalAcara}, buka absen">${Number(j.absen)}/${atur.totalAcara}</button>` : `${Number(j.absen)}/${atur.totalAcara}`}
       </span></td>
       ${isAdmin ? `<td class="aksi-sel"><span class="aksi">${wa}
         <button type="button" class="ikon" data-aksi="bayar" data-id="${id}" aria-label="Cicilan ${esc(j.nama)}"><i class="fa-solid fa-money-bill" aria-hidden="true"></i></button>
@@ -2096,17 +2127,29 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
 
   /* ---------- Absen kumpul dan pengumuman (admin) ---------- */
   function renderAbsenAdmin() {
-    $('formAbsen').hidden = !!absen;
-    $('btnSegarAbsen').hidden = $('btnTutupAbsen').hidden = !absen;
-    if (!absen) { $('isiAbsen').innerHTML = ''; return; }
-    const belum = daftar.filter(j => !absen.hadir.includes(j.id));
-    const hadir = daftar.filter(j => absen.hadir.includes(j.id));
-    const pesan = j => encodeURIComponent(`Assalamu'alaikum ${j.nama}, absen "${absen.judul}" sedang dibuka. Mohon segera ke titik kumpul, lalu tekan "Saya hadir" di halaman Anda.`);
-    $('isiAbsen').innerHTML = `<p><strong>${esc(absen.judul)}</strong>: ${hadir.length} dari ${daftar.length} hadir</p>` +
-      (belum.length ? `<h3 style="margin-top:12px">Belum hadir</h3>` + belum.map(j => `<div class="baris-hadir"><span>${esc(j.nama)}${absen.kabar[j.id] ? `<span class="kecil">${esc(absen.kabar[j.id])}</span>` : ''}</span><span class="aksi">
-        ${nomorWa(j.telp) ? `<a class="ikon wa" href="https://wa.me/${nomorWa(j.telp)}?text=${pesan(j)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp ${esc(j.nama)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : ''}
+    const lama = riwayatAbsen.find(s => s.id === sesiUbah);
+    if (!lama) sesiUbah = '';
+    const sesi = lama || absen;
+    $('formAbsen').hidden = !!sesi;
+    $('btnTutupAbsen').hidden = !absen || !!lama;
+    $('judulDialogAbsen').textContent = lama ? 'Betulkan Absen' : 'Absen Kumpul';
+    let isi = lama ? '<button type="button" class="tombol" data-kembali>Kembali</button>' : '';
+    if (sesi) {
+      const belum = daftar.filter(j => !sesi.hadir.includes(j.id));
+      const hadir = daftar.filter(j => sesi.hadir.includes(j.id));
+      const pesan = j => encodeURIComponent(`Assalamu'alaikum ${j.nama}, absen "${sesi.judul}" sedang dibuka. Mohon segera ke titik kumpul, lalu tekan "Saya hadir" di halaman Anda.`);
+      isi += `<p class="mundur"><strong>${esc(sesi.judul)}</strong>: ${hadir.length} dari ${daftar.length} hadir</p>` +
+        (belum.length ? `<h3 style="margin-top:12px">Belum hadir</h3>` + belum.map(j => `<div class="baris-hadir"><span>${esc(j.nama)}${sesi.kabar[j.id] ? `<span class="kecil">${esc(sesi.kabar[j.id])}</span>` : ''}</span><span class="aksi">
+        ${!lama && nomorWa(j.telp) ? `<a class="ikon wa" href="https://wa.me/${nomorWa(j.telp)}?text=${pesan(j)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp ${esc(j.nama)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : ''}
         <button type="button" class="tombol" data-hadir="${esc(j.id)}">Tandai hadir</button></span></div>`).join('') : '<p class="mundur">Semua sudah hadir.</p>') +
-      (hadir.length ? `<h3 style="margin-top:12px">Sudah hadir</h3>` + hadir.map(j => `<div class="baris-hadir"><span>${esc(j.nama)}</span><button type="button" class="tombol" data-batal="${esc(j.id)}">Batalkan</button></div>`).join('') : '');
+        (hadir.length ? `<h3 style="margin-top:12px">Sudah hadir</h3>` + hadir.map(j => `<div class="baris-hadir"><span>${esc(j.nama)}</span><button type="button" class="tombol" data-batal="${esc(j.id)}">Batalkan</button></div>`).join('') : '');
+    }
+    const selesai = riwayatAbsen.filter(s => s.id !== absen?.id).reverse();
+    if (!lama && selesai.length) isi += `<h3 style="margin-top:16px">Absen sebelumnya</h3>` + selesai.map(s => `<div class="baris-hadir">
+      <span>${esc(s.judul)}<span class="kecil">${esc(s.waktu)}, ${daftar.filter(j => s.hadir.includes(j.id)).length} dari ${daftar.length} hadir</span></span>
+      <span class="aksi"><button type="button" class="tombol" data-betulkan="${esc(s.id)}">Ubah</button><button type="button" class="ikon hapus" data-hapussesi="${esc(s.id)}" aria-label="Hapus absen ${esc(s.judul)}">×</button></span></div>`).join('');
+    if (!lama) isi += '<p class="redup">Angka Kehadiran di daftar jamaah dihitung otomatis dari absen ini. Absen yang belum diisi siapa pun tidak ikut dihitung.</p>';
+    $('isiAbsen').innerHTML = isi;
   }
   async function aksiAbsen(aksi, isi) {
     galat('galatAbsen', '');
@@ -2125,8 +2168,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   $('btnAbsen').addEventListener('click', () => {
     galat('galatAbsen', '');
     $('formAbsen').reset();
+    sesiUbah = '';
     renderAbsenAdmin();
     $('dialogAbsen').showModal();
+    aksiAbsen('muat'); // ambil yang baru menekan "Saya hadir"
   });
   $('formAbsen').addEventListener('submit', e => {
     e.preventDefault();
@@ -2140,8 +2185,16 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   });
   $('isiAbsen').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (b?.dataset.hadir) aksiAbsen('tandaiHadir', { id: b.dataset.hadir, idSesi: absen.id });
-    if (b?.dataset.batal) aksiAbsen('tandaiHadir', { id: b.dataset.batal, idSesi: absen.id, hadir: false });
+    if (!b) return;
+    const idSesi = sesiUbah || absen?.id;
+    if (b.dataset.hadir) aksiAbsen('tandaiHadir', { id: b.dataset.hadir, idSesi });
+    if (b.dataset.batal) aksiAbsen('tandaiHadir', { id: b.dataset.batal, idSesi, hadir: false });
+    if (b.dataset.betulkan) { sesiUbah = b.dataset.betulkan; renderAbsenAdmin(); }
+    if ('kembali' in b.dataset) { sesiUbah = ''; renderAbsenAdmin(); }
+    if (b.dataset.hapussesi) {
+      const s = riwayatAbsen.find(x => x.id === b.dataset.hapussesi);
+      if (s) yakin('Hapus absen?', `Catatan hadir "${s.judul}" untuk semua jamaah akan dihapus, dan angka Kehadiran ikut berkurang.`, 'Hapus', () => aksiAbsen('hapusSesi', { idSesi: s.id }));
+    }
   });
 
   $('btnPengumuman').addEventListener('click', () => {
@@ -2258,8 +2311,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       Promise.resolve().then(() => navigator.clipboard.writeText(tautanPribadi(j)))
         .then(() => toast('Tautan pribadi disalin.'), () => toast('Kode ' + j.nama + ': ' + j.kode));
     }
-    if (b.dataset.aksi === 'kurang') ubahCepat(j.id, { absen: Math.max(0, j.absen - 1) });
-    if (b.dataset.aksi === 'tambah') ubahCepat(j.id, { absen: Math.min(atur.totalAcara, j.absen + 1) });
+    if (b.dataset.aksi === 'absen') $('btnAbsen').click();
     if (b.dataset.aksi === 'hapus') {
       yakin('Hapus jamaah?', `Data ${j.nama} akan dihapus dari Google Sheet, dan semua berkas dokumennya dipindah ke Sampah Google Drive. Catatan cicilannya tetap ada di tab Pembayaran.`, 'Hapus', async () => {
         await panggil('hapus', { id: j.id });
@@ -2341,6 +2393,16 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   });
 
   // Segarkan saat halaman dibuka kembali, paling sering sekali per menit.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.menu .ubin');
+    if (b) catatJejak([...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim());
+  });
+  window.addEventListener('online', () => kirimJejak());
+  let tersembunyi = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { tersembunyi = Date.now(); kirimJejak(); return; }
+    if (tersembunyi && Date.now() - tersembunyi > 30 * 60000) catatJejak('buka'); // dibuka lagi setelah lama ditinggal
+  });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !menunggu && Date.now() - (token ? waktuMuat : profil?.waktu || 0) > 60000 && !document.querySelector('dialog[open]')) muat();
   });
