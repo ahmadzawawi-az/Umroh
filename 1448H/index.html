@@ -103,7 +103,14 @@
   dialog.lebar details { margin: 0; border-top: 1px solid var(--garis); }
   dialog.lebar summary { padding: 10px 0; font-size: 14px; font-weight: 600; }
   dialog.lebar .aksi { flex-wrap: wrap; margin: 8px 0 12px; }
-  #isiDok img { max-width: 100%; }
+  .ubin.lebar-penuh { grid-column: 1 / -1; min-height: 84px; background: #1e3a8a; }
+  dialog#dialogDok > * { max-width: none; }
+  #isiDok { flex: 1; min-height: 0; overflow: auto; background: #e2e8f0; border-radius: 10px; -webkit-overflow-scrolling: touch; }
+  #isiDok canvas { display: block; margin: 0 auto 10px; background: #fff; }
+  .kartu-dok { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--garis); border-radius: 12px; }
+  .kartu-dok .gambar { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: #e2e8f0; color: var(--redup); font-size: 13px; padding: 0; overflow: hidden; cursor: pointer; }
+  .kartu-dok .gambar img { width: 100%; height: 100%; object-fit: cover; }
+  .kartu-dok .aksi { margin-top: 8px; flex-wrap: wrap; }
   textarea { width: 100%; padding: 10px 12px; font: inherit; font-size: 16px; border: 1px solid #94a3b8; border-radius: 9px; }
   .absen { margin-top: 12px; padding: 16px; border-radius: 14px; background: #1e3a8a; color: #fff; }
   .absen p { font-weight: 700; overflow-wrap: anywhere; }
@@ -252,6 +259,7 @@
     <button type="button" class="ubin" data-hitung="sai">Hitung Sa'i<small id="ketSai"></small></button>
     <button type="button" class="ubin" id="btnHotel">Kartu Sopir<small>Tujuan dalam bahasa Arab</small></button>
     <button type="button" class="ubin darurat" id="btnDarurat">Darurat<small>Kirim lokasi ke ketua</small></button>
+    <button type="button" class="ubin lebar-penuh" data-alat="dokumen">Dokumen Saya<small id="ketDok"></small></button>
   </div>
   <div class="menu kecil-menu">
     <button type="button" class="ubin dua-warna" data-alat="bacaan">Bacaan Umrah</button>
@@ -270,10 +278,7 @@
   <section class="panel isi jarak" aria-labelledby="judulSiap">
     <h3 id="judulSiap">Kesiapan Saya</h3>
     <div id="siapSaya"></div>
-  </section>
-  <section class="panel isi jarak" aria-labelledby="judulDok">
-    <h3 id="judulDok">Dokumen Saya</h3>
-    <div id="dokSaya"></div>
+    <button type="button" class="tombol utama raksasa" data-alat="dokumen">Buka Dokumen Saya</button>
   </section>
   <section class="panel isi" aria-labelledby="judulStatus"><h3 id="judulStatus">Status Saya</h3><dl id="statusSaya"></dl></section>
   <p class="catatan besar"><button type="button" class="tombol" id="btnSegar">Muat ulang</button> <span id="ketSegar" role="status"></span></p>
@@ -469,9 +474,15 @@
   </form>
 </dialog>
 
-<dialog id="dialogDok" class="penuh besar" aria-labelledby="judulLihatDok">
-  <div class="atas"><h2 id="judulLihatDok"></h2><button type="button" class="tombol" data-tutup>Tutup</button></div>
-  <div id="isiDok"></div>
+<dialog id="dialogDok" class="penuh" aria-labelledby="judulLihatDok">
+  <div class="atas"><div><h2 id="judulLihatDok"></h2><p id="pemilikDok"></p></div><button type="button" class="tombol" data-tutup>Tutup</button></div>
+  <div id="isiDok" tabindex="0" aria-label="Gambar dokumen, bisa digeser"></div>
+  <div class="kaki">
+    <button type="button" class="tombol raksasa" id="btnKecil" aria-label="Perkecil">−</button>
+    <button type="button" class="tombol raksasa" id="btnBesar" aria-label="Perbesar">+</button>
+    <button type="button" class="tombol raksasa" id="btnPutarDok">Putar</button>
+    <button type="button" class="tombol raksasa" id="btnBagi">Kirim</button>
+  </div>
 </dialog>
 
 <dialog id="dialogSiap" class="lebar" aria-labelledby="judulDialogSiap">
@@ -694,7 +705,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const cocok = /^#k=([\w-]+)$/.exec(location.hash);
     if (!cocok) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (rapiKode(cocok[1]) !== kode) { profil = null; simpanan.hapus('profil'); }
+    if (rapiKode(cocok[1]) !== kode) { Object.keys(mini).forEach(x => { delete mini[x]; delete keadaan[x]; }); profil = null; simpanan.hapus('profil'); }
     kode = rapiKode(cocok[1]);
     simpanan.tulis('kode', kode);
   }
@@ -714,6 +725,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       simpanan.tulis('kode', kode);
       simpanan.tulis('profil', JSON.stringify(profil));
       galat('galatKode', '');
+      setTimeout(selaraskanDok, 1500);
     } catch (e) {
       if (kode !== kodeIni) return;
       if (e.kode === 'KODE') lupakanJamaah();
@@ -726,6 +738,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   }
 
   function lupakanJamaah() {
+    hapusDokLokal(kode).catch(() => {}); // kode dicabut: salinan dokumen di HP ikut dihapus
     kode = '';
     profil = null;
     simpanan.hapus('kode');
@@ -838,43 +851,201 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   }
   const meter = (n, total) => `<div class="meter" role="img" aria-label="${n} dari ${total}"><i style="width:${total ? n / total * 100 : 0}%"></i></div>`;
   const daftarPeriksa = isi => `<ul class="periksa">${isi.map(([k, ok]) => `<li><span>${esc(k)}</span><span class="${ok ? 'beres' : 'kurang'}">${ok ? 'Siap' : 'Belum'}</span></li>`).join('')}</ul>`;
-  const bolehDilihat = x => ['visa', 'tiket'].includes(x.toLowerCase());
-
   function renderSiapSaya() {
     const isi = cekSiap(profil.saya, profil.info);
     const n = isi.filter(x => x[1]).length;
     const kurang = isi.filter(x => !x[1]);
     $('siapSaya').innerHTML = meter(n, isi.length) + `<p><strong>${n} dari ${isi.length} siap</strong></p>` +
       (kurang.length ? daftarPeriksa(kurang) + `<details><summary>Yang sudah siap (${n})</summary>${daftarPeriksa(isi.filter(x => x[1]))}</details>` : '<p>Semua lengkap. Alhamdulillah.</p>');
-    const dok = profil.saya.dok || [];
-    $('dokSaya').innerHTML = (profil.info.dokumen || ['Paspor']).map(x => `<div class="baris-dok"><span><strong>${esc(x)}</strong><span class="kecil">${dok.includes(x) ? 'Sudah ada' : 'Belum ada'}</span></span>
-      ${dok.includes(x) && bolehDilihat(x) ? `<button type="button" class="tombol" data-lihat="${esc(x)}">Lihat</button>` : ''}
-      <button type="button" class="tombol ${dok.includes(x) ? '' : 'utama'}" data-unggah="${esc(x)}">${dok.includes(x) ? 'Ganti' : 'Unggah'}</button></div>`).join('');
+    const ada = (profil.saya.dok || []).length;
+    $('ketDok').textContent = ada ? `${ada} dokumen, bisa dibuka tanpa internet` : 'Unggah paspor, visa, dan tiket';
   }
-  let urlDok = '';
-  $('dokSaya').addEventListener('click', async e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.unggah) return bukaScan(null, b.dataset.unggah);
-    b.disabled = true;
-    b.textContent = 'Membuka...';
-    try {
-      const r = await kirim({ aksi: 'bacaDokumen', kode, jenis: b.dataset.lihat }, 120000);
-      const biner = Uint8Array.from(atob(r.isi), c => c.charCodeAt(0));
-      if (urlDok) URL.revokeObjectURL(urlDok);
-      urlDok = URL.createObjectURL(new Blob([biner], { type: r.mime }));
-      $('judulLihatDok').textContent = b.dataset.lihat;
-      $('isiDok').innerHTML = (r.mime.startsWith('image/') ? `<img src="${urlDok}" alt="${esc(b.dataset.lihat)}">` : '<p>Berkas ini berbentuk PDF. Simpan ke HP untuk membukanya.</p>') +
-        `<a class="tombol raksasa utama" href="${urlDok}" download="${esc(r.nama)}">Simpan ke HP</a><p class="redup">Simpan sebelum berangkat supaya tetap bisa dibuka tanpa internet.</p>`;
-      $('dialogDok').showModal();
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      b.disabled = false;
-      b.textContent = 'Lihat';
-    }
+
+  /* ---------- Dompet dokumen: tersimpan di HP, bisa dibuka tanpa internet ---------- */
+  // Tiap dokumen disimpan sebagai gambar per halaman, termasuk yang aslinya PDF.
+  const KOTAK_DOK = 'umroh-dokumen';
+  const kunciDok = (k, jenis, bagian) => `${location.origin}/dokumen-lokal/${encodeURIComponent(k)}/${encodeURIComponent(jenis)}/${bagian}`;
+  const verDok = jenis => profil.saya.dokVer?.[jenis] || '';
+  const mini = {}; // jenis -> alamat gambar kecil
+  const keadaan = {}; // jenis -> 'siap' | 'unduh' | pesan galat
+
+  const naskah = src => new Promise((ok, gagal) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.onload = ok;
+    el.onerror = () => { el.remove(); gagal(new Error('Pembaca PDF gagal dimuat. Periksa internet.')); };
+    document.head.append(el);
   });
-  $('dialogDok').addEventListener('close', () => { $('isiDok').innerHTML = ''; });
+  async function halamanDari(blob) {
+    if (blob.type !== 'application/pdf') return [blob];
+    if (!window.pdfjsLib) await naskah('pustaka/pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pustaka/pdf.worker.min.js', location.href).href;
+    const berkas = await window.pdfjsLib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
+    const hasil = [];
+    for (let n = 1; n <= Math.min(berkas.numPages, 12); n++) {
+      const hal = await berkas.getPage(n);
+      const asli = hal.getViewport({ scale: 1 });
+      const ukuran = hal.getViewport({ scale: Math.min(3, 1800 / Math.max(asli.width, asli.height)) });
+      const c = document.createElement('canvas');
+      c.width = Math.round(ukuran.width);
+      c.height = Math.round(ukuran.height);
+      await hal.render({ canvasContext: c.getContext('2d'), viewport: ukuran }).promise;
+      hasil.push(await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)));
+    }
+    berkas.destroy();
+    return hasil;
+  }
+
+  async function simpanDok(k, jenis, blob, ver) {
+    const hal = await halamanDari(blob);
+    const kotak = await caches.open(KOTAK_DOK);
+    await kotak.put(kunciDok(k, jenis, 'asli'), new Response(blob, { headers: { 'Content-Type': blob.type } }));
+    for (let n = 0; n < hal.length; n++) await kotak.put(kunciDok(k, jenis, 'hal' + n), new Response(hal[n], { headers: { 'Content-Type': hal[n].type } }));
+    // Keterangan ditulis terakhir, sehingga dokumen yang terpotong tidak dianggap lengkap.
+    await kotak.put(kunciDok(k, jenis, 'ket'), new Response(JSON.stringify({ ver, halaman: hal.length, waktu: Date.now() })));
+    navigator.storage?.persist?.().catch(() => {});
+  }
+  async function bacaDok(k, jenis) {
+    if (!('caches' in window)) return null;
+    const kotak = await caches.open(KOTAK_DOK);
+    const ket = await kotak.match(kunciDok(k, jenis, 'ket')).then(r => r && r.json());
+    if (!ket) return null;
+    const ambil = async b => { const r = await kotak.match(kunciDok(k, jenis, b)); return r ? r.blob() : null; };
+    const halaman = [];
+    for (let n = 0; n < ket.halaman; n++) halaman.push(await ambil('hal' + n));
+    return halaman.every(Boolean) && halaman.length ? { ...ket, halaman, asli: await ambil('asli') } : null;
+  }
+  async function hapusDokLokal(k, jenis) {
+    if (!('caches' in window) || !k) return;
+    const awal = jenis ? kunciDok(k, jenis, '') : `${location.origin}/dokumen-lokal/${encodeURIComponent(k)}/`;
+    const kotak = await caches.open(KOTAK_DOK);
+    for (const q of await kotak.keys()) if (q.url.startsWith(awal)) await kotak.delete(q);
+  }
+  async function pasangMini(jenis, d) {
+    if (mini[jenis]) URL.revokeObjectURL(mini[jenis]);
+    mini[jenis] = d ? URL.createObjectURL(d.halaman[0]) : '';
+  }
+  const segarkanDok = () => { if (alat === 'dokumen' && $('dialogAlat').open) gambarAlat(); };
+
+  // Samakan isi HP dengan server: unduh yang belum ada atau sudah diganti, satu per satu.
+  let sedangSelaras = false;
+  async function selaraskanDok() {
+    if (sedangSelaras || !profil || !('caches' in window)) return;
+    sedangSelaras = true;
+    const k = kode;
+    try {
+      for (const jenis of profil.saya.dok || []) {
+        if (kode !== k || !profil) return;
+        const lokal = await bacaDok(k, jenis);
+        const ver = verDok(jenis);
+        if (lokal && (!ver || !lokal.ver || lokal.ver === ver)) {
+          if (!mini[jenis]) await pasangMini(jenis, lokal);
+          keadaan[jenis] = 'siap';
+          segarkanDok();
+          continue;
+        }
+        keadaan[jenis] = 'unduh';
+        segarkanDok();
+        try {
+          const r = await kirim({ aksi: 'bacaDokumen', kode: k, jenis }, 120000);
+          if (kode !== k) return;
+          const blob = new Blob([Uint8Array.from(atob(r.isi), c => c.charCodeAt(0))], { type: r.mime });
+          await hapusDokLokal(k, jenis);
+          await simpanDok(k, jenis, blob, ver);
+          await pasangMini(jenis, await bacaDok(k, jenis));
+          keadaan[jenis] = 'siap';
+        } catch (e) {
+          keadaan[jenis] = lokal ? 'siap' : e.message;
+          if (lokal && !mini[jenis]) await pasangMini(jenis, lokal);
+        }
+        segarkanDok();
+      }
+      // Berkas yang sudah dihapus pengelola ikut dihapus dari HP.
+      for (const jenis of Object.keys(keadaan)) if (profil && !(profil.saya.dok || []).includes(jenis)) { delete keadaan[jenis]; await pasangMini(jenis, null); await hapusDokLokal(k, jenis); }
+    } catch { /* penyimpanan HP bermasalah, dicoba lagi saat dibuka berikutnya */
+    } finally { sedangSelaras = false; }
+  }
+
+  function daftarDok() {
+    const ada = profil.saya.dok || [];
+    return `<p>Tunjukkan dokumen ini dari HP bila diminta. Yang bertanda "Tersimpan di HP" bisa dibuka tanpa internet.</p>` +
+      (profil.info.dokumen || ['Paspor']).map(x => {
+        const punya = ada.includes(x), k = keadaan[x];
+        const status = !punya ? 'Belum ada' : k === 'siap' ? 'Tersimpan di HP' : k === 'unduh' ? 'Sedang diunduh...' : k ? 'Belum tersimpan di HP. ' + k : 'Memeriksa...';
+        return `<div class="kartu-dok">${k === 'siap' && mini[x] ? `<button type="button" class="gambar" data-lihat="${esc(x)}" aria-label="Lihat ${esc(x)}"><img src="${mini[x]}" alt=""></button>` : `<div class="gambar">${punya ? '...' : 'Kosong'}</div>`}
+          <div><strong>${esc(x)}</strong><p class="redup">${esc(status)}</p><div class="aksi">
+          ${punya ? `<button type="button" class="tombol utama" data-lihat="${esc(x)}">Lihat</button>` : ''}
+          <button type="button" class="tombol ${punya ? '' : 'utama'}" data-unggah="${esc(x)}">${punya ? 'Ganti' : 'Unggah'}</button></div></div></div>`;
+      }).join('') + '<p class="ingat">Tetap bawa paspor asli. Bandara, imigrasi, dan hotel bisa menolak salinan di HP.</p>';
+  }
+
+  /* ---------- Penampil dokumen ---------- */
+  let dokBuka = null; // { jenis, gambar: [ImageBitmap/Image], asli }
+  let perbesar = 1;
+  let putaran = 0;
+  async function lihatDok(jenis) {
+    let d = await bacaDok(kode, jenis).catch(() => null);
+    if (!d) {
+      toast('Mengunduh ' + jenis + '...');
+      await selaraskanDok();
+      d = await bacaDok(kode, jenis).catch(() => null);
+      if (!d) return toast(keadaan[jenis] && keadaan[jenis] !== 'unduh' ? keadaan[jenis] : 'Dokumen masih diunduh. Coba sebentar lagi.');
+    }
+    const gambar = [];
+    for (const b of d.halaman) {
+      const img = new Image();
+      const url = URL.createObjectURL(b);
+      img.src = url;
+      try { await img.decode(); } catch { return toast('Dokumen tidak bisa ditampilkan. Unggah ulang.'); } finally { URL.revokeObjectURL(url); }
+      gambar.push(img);
+    }
+    dokBuka = { jenis, gambar, asli: d.asli };
+    perbesar = 1;
+    putaran = 0;
+    $('judulLihatDok').textContent = jenis;
+    $('pemilikDok').textContent = profil.saya.nama;
+    if (!$('dialogDok').open) $('dialogDok').showModal();
+    gambarDok();
+  }
+  function gambarDok() {
+    const kotak = $('isiDok');
+    const tengahX = (kotak.scrollLeft + kotak.clientWidth / 2) / (kotak.scrollWidth || 1);
+    const tengahY = (kotak.scrollTop + kotak.clientHeight / 2) / (kotak.scrollHeight || 1);
+    const lebar = kotak.clientWidth;
+    kotak.innerHTML = '';
+    dokBuka.gambar.forEach((img, n) => {
+      const rebah = putaran % 180 !== 0;
+      const w = rebah ? img.naturalHeight : img.naturalWidth, h = rebah ? img.naturalWidth : img.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.setAttribute('role', 'img');
+      c.setAttribute('aria-label', `${dokBuka.jenis}, halaman ${n + 1} dari ${dokBuka.gambar.length}`);
+      c.style.width = Math.round(lebar * perbesar) + 'px';
+      const g = c.getContext('2d');
+      g.translate(w / 2, h / 2);
+      g.rotate(putaran * Math.PI / 180);
+      g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      kotak.append(c);
+    });
+    kotak.scrollLeft = tengahX * kotak.scrollWidth - kotak.clientWidth / 2;
+    kotak.scrollTop = perbesar === 1 ? 0 : tengahY * kotak.scrollHeight - kotak.clientHeight / 2;
+    $('btnKecil').disabled = perbesar <= 1;
+    $('btnBesar').disabled = perbesar >= 4;
+  }
+  $('btnBesar').addEventListener('click', () => { perbesar = Math.min(4, perbesar * 1.5); gambarDok(); });
+  $('btnKecil').addEventListener('click', () => { perbesar = Math.max(1, perbesar / 1.5); gambarDok(); });
+  $('btnPutarDok').addEventListener('click', () => { putaran = (putaran + 90) % 360; gambarDok(); });
+  $('btnBagi').addEventListener('click', async () => {
+    const { jenis, asli } = dokBuka;
+    const akhiran = { 'application/pdf': 'pdf', 'image/png': 'png' }[asli.type] || 'jpg';
+    const berkas = new File([asli], `${jenis} ${profil.saya.nama}.${akhiran}`.replace(/[\\/:*?"<>|]/g, ' '), { type: asli.type });
+    if (navigator.canShare?.({ files: [berkas] })) {
+      try { await navigator.share({ files: [berkas] }); } catch (e) { if (e.name !== 'AbortError') unduh(asli, berkas.name, asli.type); }
+    } else unduh(asli, berkas.name, asli.type);
+  });
+  $('dialogDok').addEventListener('close', () => { $('isiDok').innerHTML = ''; dokBuka = null; });
+  window.addEventListener('resize', () => { if (dokBuka) gambarDok(); });
 
   /* ---------- Waktu salat Makkah ---------- */
   // Hitungan kriteria Umm al-Qura: Subuh 18,5 derajat, Isya 90 menit setelah Magrib (120 menit saat Ramadan).
@@ -981,7 +1152,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   $('btnSegar').addEventListener('click', muat);
 
   /* ---------- Menu alat ---------- */
-  const JUDUL_ALAT = { bacaan: 'Bacaan Umrah', doa: 'Doa Lain', dzikir: 'Dzikir', tilawah: 'Tilawah', tempat: 'Tempat Saya', arab: 'Bicara Arab', kontak: 'Kontak Penting', bawaan: 'Barang Bawaan', riyal: 'Hitung Riyal', darurat: 'Data Darurat' };
+  const JUDUL_ALAT = { dokumen: 'Dokumen Saya', bacaan: 'Bacaan Umrah', doa: 'Doa Lain', dzikir: 'Dzikir', tilawah: 'Tilawah', tempat: 'Tempat Saya', arab: 'Bicara Arab', kontak: 'Kontak Penting', bawaan: 'Barang Bawaan', riyal: 'Hitung Riyal', darurat: 'Data Darurat' };
   // Urutan umrah yang ringkas: [tahap, saat, Arab, latin, arti, sumber, penjelasan]
   const BACAAN = [
     ['ihram', 'Niat umrah di miqat', 'لَبَّيْكَ اللَّهُمَّ عُمْرَةً', "Labbaikallahumma 'umrah", 'Ya Allah, aku memenuhi panggilan-Mu untuk berumrah.', 'Lafaz niat dari artikel Rukun dan Wajib Umrah, UmrahBISA', ''],
@@ -1041,6 +1212,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   const kosongAlat = teks => `<p class="ingat">${teks}</p>`;
 
   const ISI_ALAT = {
+    dokumen: daftarDok,
     bacaan: () => Object.keys(TAHAP).map(t => `<details ${t === tahapBuka ? 'open' : ''}><summary>${TAHAP[t]}</summary><div>${BACAAN.filter(b => b[0] === t).map(([, saat, arab, latin, arti, sumber, ket]) => `<div class="butir"><strong>${esc(saat)}</strong>
       ${arab ? `<p class="arab" lang="ar" dir="rtl">${arab}</p><p><em>${esc(latin)}</em></p><p>${esc(arti)}</p>` : ''}${ket ? `<p>${esc(ket)}</p>` : ''}${sumber ? `<p class="redup">${esc(sumber)}</p>` : ''}</div>`).join('')}</div></details>`).join(''),
     doa: () => (profil.doa || []).map(([judul, arab, latin, arti, sumber]) => `<details><summary>${esc(judul)}</summary><div>
@@ -1118,6 +1290,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     $('dialogAlat').showModal();
     $('dialogAlat').scrollTop = 0;
     if (nama === 'arab') simpanSuara();
+    if (nama === 'dokumen') selaraskanDok();
   }
   document.querySelectorAll('[data-alat]').forEach(b => b.addEventListener('click', () => { tahapBuka = 'ihram'; bukaAlat(b.dataset.alat); }));
   $('btnBacaan').addEventListener('click', () => { tahapBuka = jenis; bukaAlat('bacaan'); });
@@ -1174,6 +1347,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   $('isiAlat').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.lihat) lihatDok(b.dataset.lihat);
+    if (b.dataset.unggah) bukaScan(null, b.dataset.unggah);
     if (b.dataset.target) { simpanJson('dzikir', { n: 0, target: Number(b.dataset.target) }); gambarAlat(); }
     if (b.id === 'ulangDzikir') { simpanJson('dzikir', { ...bacaJson('dzikir', { target: 33 }), n: 0 }); gambarAlat(); }
     if (b.id === 'ketukDzikir') {
@@ -1344,12 +1519,20 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
         const r = await kirim({ aksi: 'unggahPaspor', kode: kodeIni, isi, jenis }, 180000);
         if (kode === kodeIni) {
           profil = { ...r, waktu: Date.now() };
+          // Simpan langsung dari HP, tanpa mengunduh ulang.
+          try {
+            await hapusDokLokal(kodeIni, jenis);
+            await simpanDok(kodeIni, jenis, scanBlob, verDok(jenis));
+            await pasangMini(jenis, await bacaDok(kodeIni, jenis));
+            keadaan[jenis] = 'siap';
+          } catch { delete keadaan[jenis]; }
           simpanan.tulis('profil', JSON.stringify(profil));
           render();
         }
       }
       $('dialogScan').close();
-      toast(jenis + ' tersimpan.');
+      toast(jenis + ' tersimpan.' + (scanUntuk ? '' : ' Tekan Lihat untuk membukanya.'));
+      segarkanDok();
     } catch (err) {
       if (err.kode === 'SESI') toast(err.message);
       galat('galatScan', err.message);
