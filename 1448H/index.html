@@ -51,7 +51,7 @@
   .alat .cari { flex: 1 1 220px; }
   .alat select { flex: 0 1 190px; }
   .alat-admin { display: flex; flex-wrap: wrap; gap: 8px; }
-  input[type=text], input[type=search], input[type=tel], input[type=password], select {
+  input[type=text], input[type=date], input[type=search], input[type=tel], input[type=password], select {
     width: 100%; min-height: 42px; padding: 8px 12px; font-size: 16px; background: #fff; border: 1px solid #94a3b8; border-radius: 9px;
   }
 
@@ -80,6 +80,16 @@
   #inputScan { width: 100%; padding: 12px; border: 2px dashed #94a3b8; border-radius: 9px; }
   #lihatScan { margin-top: 10px; color: inherit; }
   #pratinjau { display: block; width: 100%; max-height: 38vh; object-fit: contain; margin-top: 10px; border-radius: 8px; background: #f1f5f9; }
+  .jarak { margin-bottom: 14px; }
+  .umum { white-space: pre-line; overflow-wrap: anywhere; margin-top: 12px !important; font-weight: 600; }
+  .mundur { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--hijau-muda); color: var(--hijau); font-weight: 700; }
+  .hari { margin-top: 14px !important; font-weight: 700; color: var(--hijau); }
+  .acara { display: grid; grid-template-columns: 62px 1fr; gap: 0 10px; padding: 8px 0; border-top: 1px solid var(--garis); overflow-wrap: anywhere; }
+  .acara small { display: block; font-size: 15px; color: var(--redup); white-space: pre-line; }
+  details { margin-top: 14px; } summary { cursor: pointer; min-height: 32px; }
+  .baris-bayar { display: grid; grid-template-columns: 1fr auto 42px; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--garis); font-size: 13px; overflow-wrap: anywhere; }
+  .kecil { display: block; margin-top: 3px; font-size: 12px; color: var(--redup); }
+  .cap.awas { background: #ffe4e6; color: #9f1239; }
   .kosong { padding: 36px 16px; text-align: center; color: var(--redup); }
   .catatan { margin-top: 14px; font-size: 12px; color: var(--redup); }
 
@@ -184,13 +194,17 @@
 
 <main class="wadah sempit besar" id="layarJamaah" hidden>
   <div class="sapa"><p>Assalamu'alaikum,</p><h2 id="namaSaya"></h2><p id="peranSaya"></p></div>
+  <p id="pengumuman" class="ingat umum" hidden></p>
+  <p id="hitungMundur" class="mundur" hidden></p>
   <div class="menu">
     <button type="button" class="ubin" data-hitung="tawaf">Hitung Tawaf<small id="ketTawaf"></small></button>
     <button type="button" class="ubin" data-hitung="sai">Hitung Sa'i<small id="ketSai"></small></button>
-    <button type="button" class="ubin" id="btnHotel">Kartu Hotel<small>Tunjukkan ke sopir</small></button>
+    <button type="button" class="ubin" id="btnHotel">Kartu Sopir<small>Tujuan dalam bahasa Arab</small></button>
     <button type="button" class="ubin darurat" id="btnDarurat">Darurat<small>Kirim lokasi ke ketua</small></button>
   </div>
-  <section class="panel isi" style="margin-bottom:14px" aria-labelledby="judulPaspor">
+  <section class="panel isi jarak" id="bagianJadwal" aria-labelledby="judulJadwal"><h3 id="judulJadwal">Jadwal</h3><div id="isiJadwal"></div></section>
+  <section class="panel isi jarak" id="bagianCicilan" aria-labelledby="judulCicilan"><h3 id="judulCicilan">Pembayaran Saya</h3><div id="isiCicilan"></div></section>
+  <section class="panel isi jarak" aria-labelledby="judulPaspor">
     <h3 id="judulPaspor">Foto Paspor</h3>
     <p id="statusScan"></p>
     <button type="button" class="tombol raksasa utama" id="btnScanSaya"></button>
@@ -201,6 +215,7 @@
 
 <main class="wadah" id="layarAdmin" hidden>
   <p id="ingatAtur" class="ingat" hidden></p>
+  <p id="ingatPaspor" class="ingat" hidden></p>
   <section class="statistik" id="statistik" aria-label="Statistik jamaah"></section>
   <section class="iuran" id="ringkasanIuran" aria-label="Iuran terkumpul"></section>
 
@@ -211,6 +226,8 @@
         <option value="">Semua jamaah</option>
         <option value="paspor">Paspor belum siap</option>
         <option value="scan">Belum unggah foto paspor</option>
+        <option value="masa">Masa berlaku paspor bermasalah</option>
+        <option value="visa">Visa belum terbit</option>
         <option value="dp">Belum DP</option>
         <option value="lunas">Belum lunas</option>
       </select>
@@ -247,8 +264,8 @@
 </dialog>
 
 <dialog id="dialogHotel" class="penuh" aria-labelledby="judulHotel">
-  <div class="atas"><h2 id="judulHotel">Kartu Hotel</h2><button type="button" class="tombol" data-tutup>Tutup</button></div>
-  <div class="kaki"><button type="button" class="tombol raksasa" data-kota="makkah">Makkah</button><button type="button" class="tombol raksasa" data-kota="madinah">Madinah</button></div>
+  <div class="atas"><h2 id="judulHotel">Kartu Sopir</h2><button type="button" class="tombol" data-tutup>Tutup</button></div>
+  <div class="kaki" id="pilihTujuan"><button type="button" class="tombol raksasa" data-kota="haram">Masjidil Haram</button><button type="button" class="tombol raksasa" data-kota="makkah">Hotel</button></div>
   <div id="isiHotel"></div>
 </dialog>
 
@@ -261,7 +278,7 @@
     <p id="tanpaKetua" class="ingat">Nomor ketua rombongan belum diisi. Hubungi teman serombongan atau petugas terdekat.</p>
     <h3>Nyawa terancam di Arab Saudi</h3>
     <a class="tombol raksasa bahaya-muda" href="tel:997">997 Ambulans</a>
-    <a class="tombol raksasa bahaya-muda" href="tel:911">911 Darurat umum (Makkah &amp; Madinah)</a>
+    <a class="tombol raksasa bahaya-muda" href="tel:911">911 Darurat umum</a>
   </div>
 </dialog>
 
@@ -288,6 +305,10 @@
     <div class="dua">
       <label>No. Paspor <input type="text" id="fNoPaspor" maxlength="15" autocapitalize="characters" autocomplete="off"></label>
       <label>No. WhatsApp <input type="tel" id="fTelp" maxlength="20" autocomplete="off"></label>
+      <label>Paspor habis tanggal <input type="date" id="fHabis" min="2020-01-01" max="2060-12-31"></label>
+      <label>Visa
+        <select id="fVisa"><option>Belum</option><option>Proses</option><option>Terbit</option></select>
+      </label>
       <label>Paspor
         <select id="fPaspor"><option>Belum</option><option>Siap</option></select>
       </label>
@@ -341,6 +362,23 @@
   </form>
 </dialog>
 
+<dialog id="dialogBayar" aria-labelledby="judulBayar">
+  <form id="formBayar" novalidate>
+    <h2 id="judulBayar">Cicilan</h2>
+    <div id="isiBayar"></div>
+    <div class="dua">
+      <label>Tanggal bayar <input type="date" id="bTanggal" min="2020-01-01" max="2060-12-31"></label>
+      <label>Jumlah (Rp) <input type="text" id="bJumlah" inputmode="numeric" maxlength="13" autocomplete="off"></label>
+    </div>
+    <label>Keterangan <input type="text" id="bKet" maxlength="80" placeholder="Contoh: transfer BSI" autocomplete="off"></label>
+    <p id="galatBayar" class="galat" role="alert" hidden></p>
+    <div class="kaki">
+      <button type="button" class="tombol" data-tutup>Tutup</button>
+      <button type="submit" class="tombol utama" id="btnSimpanBayar">Catat Bayar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dialogYakin" aria-labelledby="judulYakin">
   <h2 id="judulYakin"></h2>
   <p id="ketYakin"></p>
@@ -374,6 +412,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   let galatMuat = '';
   let waktuMuat = 0;
   let info = {};
+  let jadwalSalah = 0;
   let edit = null;
   let idBaru = '';
   let aksiYakin = null;
@@ -437,6 +476,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   function terima(r, adaAntrean) {
     atur = { kapasitas: r.kapasitas, totalAcara: r.totalAcara, iuran: r.iuran };
     info = r.info;
+    jadwalSalah = r.jadwalSalah || 0;
     isAdmin = true;
     if (!adaAntrean) daftar = r.jamaah; // jangan timpa perubahan yang belum terkirim
     sudahMuat = true;
@@ -535,7 +575,64 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     muatJamaah();
   });
 
+  /* ---------- Tanggal, jadwal, cicilan ---------- */
+  const keIso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const dariIso = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+  const selisihHari = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  const tglPanjang = t => dariIso(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const tglPendek = t => t ? dariIso(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'tanpa tanggal';
+  const totalBayar = j => (j.bayar || []).reduce((n, b) => n + b.jumlah, 0);
+
+  // Paspor harus berlaku paling sedikit 6 bulan setelah tanggal berangkat.
+  function masaPaspor(habis, berangkat) {
+    if (!habis) return 'kosong';
+    const d = dariIso(berangkat || keIso(new Date()));
+    const batas = new Date(d.getFullYear(), d.getMonth() + 6, d.getDate());
+    return habis < keIso(batas) ? 'kurang' : 'cukup';
+  }
+
+  function renderPerjalanan() {
+    const { info: i, jadwal = [] } = profil;
+    $('pengumuman').hidden = !i.pengumuman;
+    $('pengumuman').textContent = i.pengumuman || '';
+    const kini = keIso(new Date());
+    let teks = '';
+    if (i.tglBerangkat && kini < i.tglBerangkat) teks = `${selisihHari(kini, i.tglBerangkat)} hari lagi berangkat (${tglPanjang(i.tglBerangkat)})`;
+    else if (i.tglBerangkat === kini) teks = 'Hari ini berangkat. Semoga Allah mudahkan.';
+    else if (i.tglPulang && kini < i.tglPulang) teks = `Pulang ${tglPanjang(i.tglPulang)}, ${selisihHari(kini, i.tglPulang)} hari lagi`;
+    else if (i.tglPulang === kini) teks = 'Hari ini pulang ke Indonesia.';
+    $('hitungMundur').hidden = !teks;
+    $('hitungMundur').textContent = teks;
+
+    const daftarHari = isi => [...new Set(isi.map(a => a.tanggal))].map(t =>
+      `<p class="hari">${t === kini ? 'Hari ini, ' : ''}${esc(tglPanjang(t))}</p>` + isi.filter(a => a.tanggal === t).map(a =>
+        `<div class="acara"><strong>${esc(a.jam || '–')}</strong><div>${esc(a.kegiatan)}${a.tempat ? `<small>${esc(a.tempat)}</small>` : ''}${a.catatan ? `<small>${esc(a.catatan)}</small>` : ''}</div></div>`).join('')).join('');
+    const lewat = jadwal.filter(a => a.tanggal < kini);
+    const nanti = jadwal.filter(a => a.tanggal >= kini);
+    $('bagianJadwal').hidden = !jadwal.length;
+    $('isiJadwal').innerHTML = (nanti.length ? daftarHari(nanti) : '<p>Tidak ada jadwal berikutnya.</p>') +
+      (lewat.length ? `<details><summary>Jadwal yang sudah lewat</summary>${daftarHari(lewat)}</details>` : '');
+  }
+
+  function ringkasBayar(j, biaya) {
+    const total = totalBayar(j);
+    const baris = (l, n, tebal) => `<div><dt>${l}</dt><dd>${tebal ? `<strong>${n}</strong>` : n}</dd></div>`;
+    return '<dl>' + (biaya ? baris('Biaya', rupiah(biaya)) : '') + baris('Sudah dibayar', rupiah(total)) +
+      (biaya ? baris(total > biaya ? 'Kelebihan bayar' : 'Sisa', rupiah(Math.abs(biaya - total)), true) : '') + '</dl>';
+  }
+
+  function renderCicilan() {
+    const { saya, info: i } = profil;
+    const bayar = saya.bayar || [];
+    $('bagianCicilan').hidden = !bayar.length && !i.biaya;
+    $('isiCicilan').innerHTML = ringkasBayar(saya, i.biaya) + (bayar.length
+      ? `<details><summary>Riwayat pembayaran (${bayar.length})</summary>${bayar.map(b =>
+        `<div class="acara" style="grid-template-columns:1fr auto"><div>${esc(tglPendek(b.tanggal))}${b.ket ? `<small>${esc(b.ket)}</small>` : ''}</div><strong>${rupiah(b.jumlah)}</strong></div>`).join('')}</details>` : '');
+  }
+
   function renderJamaah() {
+    renderPerjalanan();
+    renderCicilan();
     const { saya, iuran, totalAcara, waktu } = profil;
     $('namaSaya').textContent = saya.nama;
     $('peranSaya').textContent = saya.peran || 'Anggota';
@@ -546,6 +643,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const baris = (label, nilai, sudah) => `<div><dt>${esc(label)}</dt><dd class="${sudah ? 'sudah' : 'belum'}">${esc(nilai)}</dd></div>`;
     $('statusSaya').innerHTML =
       baris('Paspor', saya.paspor === 'Siap' ? 'Siap' : 'Belum siap', saya.paspor === 'Siap') +
+      baris('Paspor berlaku sampai', saya.habisPaspor ? tglPendek(saya.habisPaspor) + (masaPaspor(saya.habisPaspor, profil.info.tglBerangkat) === 'kurang' ? ', perlu diperpanjang' : '') : 'Belum dicatat', masaPaspor(saya.habisPaspor, profil.info.tglBerangkat) === 'cukup') +
+      baris('Visa', saya.visa || 'Belum', saya.visa === 'Terbit') +
       baris('DP', saya.dp === 'DP Lunas' ? 'Lunas' : 'Belum', saya.dp === 'DP Lunas') +
       baris('Pelunasan', saya.lunas, saya.lunas === 'Lunas') +
       iuran.map(i => baris(`${i.nama} (${rupiah(i.harga)})`, saya[i.key] ? 'Sudah' : 'Belum', saya[i.key])).join('') +
@@ -736,33 +835,34 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   const nomorTelp = t => String(t || '').replace(/(?!^\+)\D/g, '');
   function renderHotel(kota) {
     const h = profil.info;
-    const [nama, arab, alamat, peta, telp] = ['Nama', 'Arab', 'Alamat', 'Peta', 'Telp'].map(x => h[kota + x] || '');
+    const adaHotel = !!(h.makkahNama || h.makkahArab);
+    if (!adaHotel) kota = 'haram';
+    $('pilihTujuan').hidden = !adaHotel;
+    const [nama, arab, alamat, peta, telp] = kota === 'haram'
+      ? ['Masjidil Haram, Makkah', 'المسجد الحرام', '', '', '']
+      : ['Nama', 'Arab', 'Alamat', 'Peta', 'Telp'].map(x => h['makkah' + x] || '');
     document.querySelectorAll('[data-kota]').forEach(b => {
       b.classList.toggle('dipilih', b.dataset.kota === kota);
       b.setAttribute('aria-pressed', b.dataset.kota === kota);
     });
     simpanan.tulis('kota', kota);
-    if (!nama && !arab) {
-      $('isiHotel').innerHTML = '<p class="ingat">Data hotel belum diisi ketua rombongan.</p>';
-      return;
-    }
-    const kotaArab = kota === 'makkah' ? 'مكة المكرمة' : 'المدينة المنورة';
+    const kotaArab = 'مكة المكرمة';
     const urlPeta = /^https:\/\//i.test(peta) ? peta
-      : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((nama || arab) + (kota === 'makkah' ? ' Makkah' : ' Madinah'));
+      : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(kota === 'haram' ? 'Masjid al-Haram Makkah' : (nama || arab) + ' Makkah');
     $('isiHotel').innerHTML = `
       <div lang="ar" dir="rtl">
-        <p class="arab">من فضلك أوصلني إلى هذا الفندق</p>
+        <p class="arab">${kota === 'haram' ? 'من فضلك أوصلني إلى' : 'من فضلك أوصلني إلى هذا الفندق'}</p>
         <p class="arab nama">${esc(arab || nama)}</p>
         <p class="arab">${esc(alamat ? alamat + '، ' + kotaArab : kotaArab)}</p>
       </div>
-      <p style="text-align:center;margin:10px 0 18px">${esc(nama)}<br>Artinya: "Tolong antar saya ke hotel ini."</p>
+      <p style="text-align:center;margin:10px 0 18px">${esc(nama)}<br>Artinya: "Tolong antar saya ke ${kota === 'haram' ? 'Masjidil Haram' : 'hotel ini'}."</p>
       <div class="tumpuk">
         <a class="tombol raksasa" href="${esc(urlPeta)}" target="_blank" rel="noopener noreferrer">Buka peta</a>
         ${nomorTelp(telp) ? `<a class="tombol raksasa" href="tel:${esc(nomorTelp(telp))}">Telepon hotel</a>` : ''}
       </div>`;
   }
   $('btnHotel').addEventListener('click', () => {
-    renderHotel(simpanan.baca('kota') === 'madinah' ? 'madinah' : 'makkah');
+    renderHotel(simpanan.baca('kota') === 'makkah' ? 'makkah' : 'haram');
     $('dialogHotel').showModal();
   });
   document.querySelectorAll('[data-kota]').forEach(b => b.addEventListener('click', () => renderHotel(b.dataset.kota)));
@@ -828,9 +928,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   function tautanWa(j) {
     const kurang = [];
     if (j.paspor !== 'Siap') kurang.push('- Paspor');
+    if (masaPaspor(j.habisPaspor, info.tglBerangkat) === 'kurang') kurang.push(`- Perpanjang paspor (habis ${tglPendek(j.habisPaspor)})`);
     if (!j.filePaspor) kurang.push('- Foto paspor (unggah lewat tautan di atas)');
     if (j.dp !== 'DP Lunas') kurang.push('- Pembayaran DP');
-    if (j.lunas !== 'Lunas') kurang.push('- Pelunasan');
+    if (j.lunas !== 'Lunas') kurang.push('- Pelunasan' + (info.biaya ? ` (sisa ${rupiah(Math.max(0, info.biaya - totalBayar(j)))})` : ''));
     let pesan = `Assalamu'alaikum ${j.nama},\n\nIni tautan pribadi Anda untuk halaman umroh. Mohon tidak dibagikan:\n${tautanPribadi(j)}\n\nKode masuk: ${j.kode}`;
     if (kurang.length) pesan += `\n\nMohon melengkapi persyaratan umroh berikut:\n${kurang.join('\n')}`;
     pesan += '\n\nJazakumullahu khairan.';
@@ -853,14 +954,15 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
         <div class="peran">${esc(j.peran || 'Anggota')}</div>
         ${isAdmin ? `<div class="rahasia">Paspor: ${esc(j.noPaspor || '-')} • WA: ${esc(j.telp || '-')}<br>Kode: ${esc(j.kode)} • Scan paspor: ${j.filePaspor ? 'ada' : 'belum'}</div>` : ''}
       </td>
-      <td data-label="Paspor"><span class="cap ${j.paspor === 'Siap' ? 'siap' : ''}">${esc(j.paspor)}</span></td>
+      <td data-label="Paspor"><span class="cap ${j.paspor === 'Siap' ? 'siap' : ''}">${esc(j.paspor)}</span>${j.habisPaspor ? `<span class="kecil">s.d. ${esc(tglPendek(j.habisPaspor))}</span>` : ''}${masaPaspor(j.habisPaspor, info.tglBerangkat) === 'kurang' ? '<span class="cap awas">Perpanjang</span>' : ''}<span class="kecil">Visa: ${esc(j.visa)}</span></td>
       <td data-label="Status DP"><span class="cap ${j.dp === 'DP Lunas' ? 'dp' : ''}">${esc(j.dp)}</span></td>
-      <td data-label="Pelunasan"><span class="cap ${j.lunas === 'Lunas' ? 'lunas' : ''}">${esc(j.lunas)}</span></td>
+      <td data-label="Pelunasan"><span class="cap ${j.lunas === 'Lunas' ? 'lunas' : ''}">${esc(j.lunas)}</span>${info.biaya && j.lunas !== 'Lunas' ? `<span class="kecil">Sisa ${rupiah(Math.max(0, info.biaya - totalBayar(j)))}</span>` : ''}</td>
       ${iuran}
       <td class="hadir-sel" data-label="Kehadiran"><span class="hadir">
         ${tombolHadir('kurang', 'Kurangi', '−', j.absen <= 0)} ${Number(j.absen)}/${atur.totalAcara} ${tombolHadir('tambah', 'Tambah', '+', j.absen >= atur.totalAcara)}
       </span></td>
       ${isAdmin ? `<td class="aksi-sel"><span class="aksi">${wa}
+        <button type="button" class="ikon" data-aksi="bayar" data-id="${id}" aria-label="Cicilan ${esc(j.nama)}"><i class="fa-solid fa-money-bill" aria-hidden="true"></i></button>
         <button type="button" class="ikon" data-aksi="scan" data-id="${id}" aria-label="Foto paspor ${esc(j.nama)}"><i class="fa-solid fa-passport" aria-hidden="true"></i></button>
         <button type="button" class="ikon" data-aksi="salin" data-id="${id}" aria-label="Salin tautan ${esc(j.nama)}"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
         <button type="button" class="ikon" data-aksi="edit" data-id="${id}" aria-label="Edit ${esc(j.nama)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
@@ -884,10 +986,19 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     $('alatAdmin').hidden = !isAdmin;
     const belumAtur = [];
     if (!nomorWa(info.waKetua)) belumAtur.push('nomor WhatsApp ketua (untuk tombol darurat)');
-    if (!info.makkahNama && !info.makkahArab) belumAtur.push('hotel Makkah');
-    if (!info.madinahNama && !info.madinahArab) belumAtur.push('hotel Madinah');
+    if (!info.tglBerangkat) belumAtur.push('tanggal berangkat');
+    if (!info.biaya) belumAtur.push('biaya per jamaah (untuk sisa cicilan)');
     $('ingatAtur').hidden = !belumAtur.length;
     $('ingatAtur').textContent = `Belum diisi di Google Sheet, tab Pengaturan: ${belumAtur.join(', ')}.`;
+    if (jadwalSalah) { // baris jadwal yang tidak bisa ditampilkan
+      $('ingatAtur').hidden = false;
+      $('ingatAtur').textContent = (belumAtur.length ? $('ingatAtur').textContent + ' ' : '') + `${jadwalSalah} baris di tab Jadwal tidak tampil karena tanggal salah atau kegiatannya kosong. Contoh tanggal: 24/02/2027.`;
+    }
+    const masa = j => masaPaspor(j.habisPaspor, info.tglBerangkat);
+    const kurangMasa = daftar.filter(j => masa(j) === 'kurang');
+    const kosongMasa = daftar.filter(j => masa(j) === 'kosong').length;
+    $('ingatPaspor').hidden = !kurangMasa.length && !kosongMasa;
+    $('ingatPaspor').textContent = [kurangMasa.length ? `Paspor berlaku kurang dari 6 bulan sejak tanggal berangkat: ${kurangMasa.map(j => j.nama).join(', ')}.` : '', kosongMasa ? `${kosongMasa} jamaah belum diisi tanggal habis paspornya.` : ''].filter(Boolean).join(' ');
     const lama = isAdmin ? dataLama() : [];
     $('btnUnggahLama').hidden = !lama.length;
     $('btnUnggahLama').textContent = `Unggah data lama (${lama.length})`;
@@ -906,7 +1017,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       const n = daftar.filter(j => j[i.key]).length;
       total += n * i.harga;
       return kartu(i.nama, rupiah(n * i.harga), 'var(--teks)', n + ' orang');
-    }).join('') + kartu('Total Iuran Terkumpul', rupiah(total), 'var(--hijau-2)');
+    }).join('') + kartu('Total Iuran Terkumpul', rupiah(total), 'var(--hijau-2)') +
+      kartu('Cicilan Terkumpul', rupiah(daftar.reduce((n, j) => n + totalBayar(j), 0)), 'var(--hijau-2)');
 
     $('kepalaTabel').innerHTML = '<th scope="col">No</th><th scope="col" class="kiri">Nama Jamaah &amp; Peran</th><th scope="col">Paspor</th><th scope="col">Status DP</th><th scope="col">Pelunasan</th>' +
       atur.iuran.map(i => `<th scope="col">${esc(i.nama)}<br>${rupiah(i.harga)}</th>`).join('') +
@@ -918,6 +1030,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       (j.nama + '\n' + j.peran).toLowerCase().includes(kata) &&
       (saring !== 'paspor' || j.paspor !== 'Siap') &&
       (saring !== 'scan' || !j.filePaspor) &&
+      (saring !== 'masa' || masa(j) !== 'cukup') &&
+      (saring !== 'visa' || j.visa !== 'Terbit') &&
       (saring !== 'dp' || j.dp !== 'DP Lunas') &&
       (saring !== 'lunas' || j.lunas !== 'Lunas'));
     $('isiTabel').innerHTML = tampil.map(({ j, no }) => barisHtml(j, no)).join('');
@@ -977,6 +1091,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       $('fNama').value = j.nama; $('fPeran').value = j.peran;
       $('fNoPaspor').value = j.noPaspor; $('fTelp').value = j.telp;
       $('fPaspor').value = j.paspor; $('fDP').value = j.dp; $('fLunas').value = j.lunas;
+      $('fHabis').value = j.habisPaspor; $('fVisa').value = j.visa;
     }
     $('dialogForm').showModal();
     $('fNama').focus();
@@ -992,9 +1107,11 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const isi = {
       nama: $('fNama').value.trim(), peran: $('fPeran').value.trim(),
       noPaspor: $('fNoPaspor').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), telp: $('fTelp').value.trim(),
-      paspor: $('fPaspor').value, dp: $('fDP').value, lunas: $('fLunas').value
+      paspor: $('fPaspor').value, dp: $('fDP').value, lunas: $('fLunas').value,
+      habisPaspor: $('fHabis').value, visa: $('fVisa').value
     };
     if (!isi.nama) return galat('galatForm', 'Nama jamaah wajib diisi.');
+    if (!$('fHabis').checkValidity()) return galat('galatForm', 'Tanggal habis paspor belum benar.');
     if (isi.telp && !nomorWa(isi.telp)) return galat('galatForm', 'Nomor WhatsApp tidak valid. Contoh: 081234567890');
     galat('galatForm', '');
     $('btnSimpan').disabled = true;
@@ -1027,6 +1144,61 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     });
   });
   $('btnTambah').addEventListener('click', () => bukaForm(null));
+
+  /* ---------- Cicilan (admin) ---------- */
+  let bayarUntuk = '';
+  let idBayarBaru = '';
+  function isiBayar() {
+    const j = daftar.find(x => x.id === bayarUntuk);
+    if (!j) return $('dialogBayar').close();
+    $('judulBayar').textContent = 'Cicilan ' + j.nama;
+    $('isiBayar').innerHTML = ringkasBayar(j, info.biaya) + j.bayar.map(b => `<div class="baris-bayar">
+      <span>${esc(tglPendek(b.tanggal))}${b.ket ? `<span class="kecil">${esc(b.ket)}</span>` : ''}</span><strong>${rupiah(b.jumlah)}</strong>
+      <button type="button" class="ikon hapus" data-bayar="${esc(b.id)}" aria-label="Hapus pembayaran ${rupiah(b.jumlah)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div>`).join('');
+    $('formBayar').reset();
+    $('bTanggal').value = keIso(new Date());
+    idBayarBaru = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+  function bukaBayar(j) {
+    bayarUntuk = j.id;
+    galat('galatBayar', '');
+    isiBayar();
+    $('dialogBayar').showModal();
+  }
+  $('bJumlah').addEventListener('input', () => {
+    const n = angka($('bJumlah').value);
+    $('bJumlah').value = Number.isNaN(n) ? '' : n.toLocaleString('id-ID');
+  });
+  $('formBayar').addEventListener('submit', async e => {
+    e.preventDefault();
+    if ($('btnSimpanBayar').disabled) return;
+    const data = { id: idBayarBaru, tanggal: $('bTanggal').value, jumlah: angka($('bJumlah').value), ket: $('bKet').value.trim() };
+    if (!data.tanggal || !$('bTanggal').checkValidity()) return galat('galatBayar', 'Tanggal bayar belum benar.');
+    if (!(data.jumlah > 0)) return galat('galatBayar', 'Jumlah belum diisi.');
+    galat('galatBayar', '');
+    $('btnSimpanBayar').disabled = true;
+    $('btnSimpanBayar').textContent = 'Menyimpan...';
+    try {
+      await panggil('tambahBayar', { id: bayarUntuk, data });
+      isiBayar();
+      toast('Pembayaran dicatat.');
+    } catch (err) {
+      if (err.kode === 'SESI') toast(err.message);
+      galat('galatBayar', err.message);
+    } finally {
+      $('btnSimpanBayar').disabled = false;
+      $('btnSimpanBayar').textContent = 'Catat Bayar';
+    }
+  });
+  $('isiBayar').addEventListener('click', e => {
+    const b = e.target.closest('[data-bayar]');
+    if (!b) return;
+    yakin('Hapus pembayaran ini?', 'Catatan dihapus permanen dari tab Pembayaran.', 'Hapus', async () => {
+      await panggil('hapusBayar', { idBayar: b.dataset.bayar });
+      isiBayar();
+      toast('Pembayaran dihapus.');
+    });
+  });
 
   /* ---------- Atur iuran ---------- */
   const MAKS_IURAN = 8;
@@ -1117,6 +1289,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     if (!j) return;
     if (b.dataset.aksi === 'edit') bukaForm(j);
     if (b.dataset.aksi === 'scan') bukaScan(j);
+    if (b.dataset.aksi === 'bayar') bukaBayar(j);
     if (b.dataset.aksi === 'salin') {
       Promise.resolve().then(() => navigator.clipboard.writeText(tautanPribadi(j)))
         .then(() => toast('Tautan pribadi disalin.'), () => toast('Kode ' + j.nama + ': ' + j.kode));
@@ -1124,7 +1297,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     if (b.dataset.aksi === 'kurang') ubahCepat(j.id, { absen: Math.max(0, j.absen - 1) });
     if (b.dataset.aksi === 'tambah') ubahCepat(j.id, { absen: Math.min(atur.totalAcara, j.absen + 1) });
     if (b.dataset.aksi === 'hapus') {
-      yakin('Hapus jamaah?', `Data ${j.nama} akan dihapus dari Google Sheet, dan foto paspornya dipindah ke Sampah Google Drive.`, 'Hapus', async () => {
+      yakin('Hapus jamaah?', `Data ${j.nama} akan dihapus dari Google Sheet, dan foto paspornya dipindah ke Sampah Google Drive. Catatan cicilannya tetap ada di tab Pembayaran.`, 'Hapus', async () => {
         await panggil('hapus', { id: j.id });
         toast('Data dihapus.');
       });
