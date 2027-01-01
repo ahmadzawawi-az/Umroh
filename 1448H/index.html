@@ -877,7 +877,6 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
     const f = document.activeElement?.dataset ?? {};
     const pemilih = f.aksi ? `[data-aksi="${f.aksi}"][data-id="${f.id}"]${f.field ? `[data-field="${f.field}"]` : ''}` : '';
 
-    $('teksKapasitas').textContent = atur.kapasitas;
     $('badgeMode').textContent = isAdmin ? 'Mode Admin Aktif' : token ? 'Memuat...' : '';
     $('badgeMode').hidden = !isAdmin && !token;
     $('badgeMode').classList.toggle('admin', isAdmin);
