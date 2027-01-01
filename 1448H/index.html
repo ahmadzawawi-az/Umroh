@@ -116,7 +116,6 @@
   .lima .kini { background: var(--hijau-muda); }
   .lima strong { display: block; }
   .salat small { display: block; font-size: 14px; color: var(--redup); }
-  .kecil-menu .ubin:last-child { grid-column: 1 / -1; }
   .ubin.dua-warna { min-height: 76px; padding: 8px; font-size: 17px; background: #fff; color: var(--hijau); border: 2px solid #a7d7c5; }
   #isiAlat { flex: 1; display: flex; flex-direction: column; gap: 12px; }
   #isiAlat label { display: block; font-size: 17px; }
@@ -255,7 +254,8 @@
     <button type="button" class="ubin darurat" id="btnDarurat">Darurat<small>Kirim lokasi ke ketua</small></button>
   </div>
   <div class="menu kecil-menu">
-    <button type="button" class="ubin dua-warna" data-alat="doa">Doa</button>
+    <button type="button" class="ubin dua-warna" data-alat="bacaan">Bacaan Umrah</button>
+    <button type="button" class="ubin dua-warna" data-alat="doa">Doa Lain</button>
     <button type="button" class="ubin dua-warna" data-alat="dzikir">Dzikir</button>
     <button type="button" class="ubin dua-warna" data-alat="tilawah">Tilawah</button>
     <button type="button" class="ubin dua-warna" data-alat="tempat">Tempat Saya</button>
@@ -328,6 +328,7 @@
     <strong id="ajakHitung"></strong>
   </button>
   <p id="pesanHitung" role="status"></p>
+  <button type="button" class="tombol raksasa" id="btnBacaan">Lihat bacaan</button>
   <div class="kaki">
     <button type="button" class="tombol raksasa" id="btnKurangi">Batalkan 1</button>
     <button type="button" class="tombol raksasa" id="btnUlang">Mulai dari 0</button>
@@ -980,7 +981,24 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   $('btnSegar').addEventListener('click', muat);
 
   /* ---------- Menu alat ---------- */
-  const JUDUL_ALAT = { doa: 'Doa', dzikir: 'Dzikir', tilawah: 'Tilawah', tempat: 'Tempat Saya', arab: 'Bicara Arab', kontak: 'Kontak Penting', bawaan: 'Barang Bawaan', riyal: 'Hitung Riyal', darurat: 'Data Darurat' };
+  const JUDUL_ALAT = { bacaan: 'Bacaan Umrah', doa: 'Doa Lain', dzikir: 'Dzikir', tilawah: 'Tilawah', tempat: 'Tempat Saya', arab: 'Bicara Arab', kontak: 'Kontak Penting', bawaan: 'Barang Bawaan', riyal: 'Hitung Riyal', darurat: 'Data Darurat' };
+  // Urutan umrah yang ringkas: [tahap, saat, Arab, latin, arti, sumber, penjelasan]
+  const BACAAN = [
+    ['ihram', 'Niat umrah di miqat', 'لَبَّيْكَ اللَّهُمَّ عُمْرَةً', "Labbaikallahumma 'umrah", 'Ya Allah, aku memenuhi panggilan-Mu untuk berumrah.', 'Lafaz niat dari artikel Rukun dan Wajib Umrah, UmrahBISA', ''],
+    ['ihram', 'Talbiyah, sepanjang jalan sampai mulai tawaf', 'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ', "Labbaikallahumma labbaik, labbaika laa syariika laka labbaik, innal hamda wan ni'mata laka wal mulk, laa syariika lak", 'Aku penuhi panggilan-Mu ya Allah. Tidak ada sekutu bagi-Mu. Sungguh segala puji, nikmat, dan kerajaan milik-Mu. Tidak ada sekutu bagi-Mu.', 'HR. Bukhari 1549 dan Muslim 1184', ''],
+    ['ihram', 'Masuk Masjidil Haram, kaki kanan dulu', 'اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ', 'Allahummaftah lii abwaaba rahmatik', 'Ya Allah, bukakanlah untukku pintu-pintu rahmat-Mu.', 'HR. Muslim 713', ''],
+    ['tawaf', 'Setiap sejajar Hajar Aswad', 'اللَّهُ أَكْبَرُ', 'Allahu akbar', 'Allah Mahabesar.', 'HR. Bukhari 1613', 'Sambil memberi isyarat tangan kanan ke arahnya. Boleh juga diawali Bismillah.'],
+    ['tawaf', 'Selama berputar', '', '', '', '', 'Tidak ada bacaan khusus untuk tiap putaran. Silakan berdzikir, membaca Al-Quran, atau berdoa dengan bahasa Indonesia.'],
+    ['tawaf', 'Dari Rukun Yamani sampai Hajar Aswad', 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', "Rabbanaa aatinaa fid dun-yaa hasanah wa fil aakhirati hasanah wa qinaa 'adzaaban naar", 'Ya Rabb kami, berilah kami kebaikan di dunia dan di akhirat, dan lindungilah kami dari azab neraka.', 'QS. Al-Baqarah: 201, HR. Abu Dawud 1892', ''],
+    ['tawaf', 'Selesai tawaf, menuju belakang Maqam Ibrahim', 'وَاتَّخِذُوا مِنْ مَقَامِ إِبْرَاهِيمَ مُصَلًّى', 'Wattakhidzuu min maqaami Ibraahiima mushallaa', 'Dan jadikanlah sebagian Maqam Ibrahim sebagai tempat salat.', 'QS. Al-Baqarah: 125, HR. Muslim 1218', 'Lalu salat 2 rakaat: Al-Kafirun di rakaat pertama, Al-Ikhlas di rakaat kedua. Bila penuh, boleh di bagian mana pun di masjid.'],
+    ['sai', 'Mendekati Shafa, sekali saja di awal', 'إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ، أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ', "Innash shafaa wal marwata min sya'aa-irillaah, abda-u bimaa bada-allaahu bih", 'Sungguh Shafa dan Marwah termasuk syiar Allah. Aku memulai dengan yang Allah mulai.', 'QS. Al-Baqarah: 158, HR. Muslim 1218', ''],
+    ['sai', 'Di atas Shafa dan Marwah, menghadap Ka’bah', 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ', "Allahu akbar (3x). Laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu wa huwa 'alaa kulli syai-in qadiir. Laa ilaaha illallaahu wahdah, anjaza wa'dah, wa nashara 'abdah, wa hazamal ahzaaba wahdah", 'Allah Mahabesar. Tidak ada ilah yang berhak disembah selain Allah semata, tidak ada sekutu bagi-Nya. Milik-Nya kerajaan dan pujian, Dia Mahakuasa atas segala sesuatu. Dia menepati janji-Nya, menolong hamba-Nya, dan mengalahkan golongan musuh sendirian.', 'HR. Muslim 1218', 'Ulangi 3 kali, dan berdoalah bebas di antara pengulangannya.'],
+    ['sai', 'Selama berjalan', 'رَبِّ اغْفِرْ وَارْحَمْ، إِنَّكَ أَنْتَ الْأَعَزُّ الْأَكْرَمُ', "Rabbighfir warham, innaka antal a'azzul akram", 'Ya Rabb, ampunilah dan rahmatilah. Sungguh Engkau Mahaperkasa lagi Mahamulia.', "Riwayat Ibnu Mas'ud dan Ibnu Umar, Mushannaf Ibnu Abi Syaibah", 'Ini bacaan sahabat, tidak wajib. Dzikir dan doa lain juga boleh.'],
+    ['tahallul', 'Tahallul, cukur atau potong rambut', '', '', '', '', 'Tidak ada bacaan khusus. Setelah ini umrah selesai dan larangan ihram berakhir.']
+  ];
+  const TAHAP = { ihram: 'Ihram dan masuk masjid', tawaf: 'Tawaf', sai: "Sa'i", tahallul: 'Tahallul' };
+  let tahapBuka = 'ihram';
+
   // Dialek Hijazi (Makkah, Jeddah): [Indonesia, Arab, cara baca, kelompok]. Huruf qaf dibaca g.
   const ARAB = [
     ['Tolong bantu saya', 'ساعدني لو سمحت', "Saa'idni, law samaht", 'Sehari-hari'],
@@ -1023,6 +1041,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   const kosongAlat = teks => `<p class="ingat">${teks}</p>`;
 
   const ISI_ALAT = {
+    bacaan: () => Object.keys(TAHAP).map(t => `<details ${t === tahapBuka ? 'open' : ''}><summary>${TAHAP[t]}</summary><div>${BACAAN.filter(b => b[0] === t).map(([, saat, arab, latin, arti, sumber, ket]) => `<div class="butir"><strong>${esc(saat)}</strong>
+      ${arab ? `<p class="arab" lang="ar" dir="rtl">${arab}</p><p><em>${esc(latin)}</em></p><p>${esc(arti)}</p>` : ''}${ket ? `<p>${esc(ket)}</p>` : ''}${sumber ? `<p class="redup">${esc(sumber)}</p>` : ''}</div>`).join('')}</div></details>`).join(''),
     doa: () => (profil.doa || []).map(([judul, arab, latin, arti, sumber]) => `<details><summary>${esc(judul)}</summary><div>
       ${arab ? `<p class="arab" lang="ar" dir="rtl">${esc(arab)}</p>` : ''}${latin ? `<p><em>${esc(latin)}</em></p>` : ''}
       ${arti ? `<p>${esc(arti)}</p>` : ''}${sumber ? `<p class="redup">${esc(sumber)}</p>` : ''}</div></details>`).join('') || kosongAlat('Daftar doa belum diisi.'),
@@ -1052,8 +1072,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
         <p class="redup">Di dalam masjid GPS bisa meleset dan tidak tahu lantai, jadi catatan nomor pintu sangat penting.</p>`;
     },
 
-    arab: () => `<p class="redup">Tunjukkan tulisannya${'speechSynthesis' in window ? ', atau tekan Dengarkan' : ''}. Ini bahasa percakapan sehari-hari di Makkah.</p>` + [...new Set(ARAB.map(x => x[3]))].map(k => `<details ${k === ARAB[0][3] ? 'open' : ''}><summary>${k}</summary><div>` + ARAB.map(([indo, arab, latin, kelompok], i) => kelompok !== k ? '' : `<div class="butir"><strong>${indo}</strong>
-      <p class="arab" lang="ar" dir="rtl">${arab}</p><p class="redup">${latin}</p>${'speechSynthesis' in window ? `<button type="button" class="tombol" data-ucap="${i}">Dengarkan</button>` : ''}</div>`).join('') + '</div></details>').join(''),
+    arab: () => `<p class="redup">Tekan Dengarkan, atau tunjukkan tulisannya. Pastikan volume media HP tidak nol. Ini bahasa percakapan sehari-hari di Makkah.</p>` + [...new Set(ARAB.map(x => x[3]))].map(k => `<details ${k === ARAB[0][3] ? 'open' : ''}><summary>${k}</summary><div>` + ARAB.map(([indo, arab, latin, kelompok], i) => kelompok !== k ? '' : `<div class="butir"><strong>${indo}</strong>
+      <p class="arab" lang="ar" dir="rtl">${arab}</p><p class="redup">${latin}</p><button type="button" class="tombol" data-ucap="${i}">Dengarkan</button></div>`).join('') + '</div></details>').join(''),
 
     kontak: () => {
       const i = profil.info;
@@ -1091,15 +1111,51 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   function gambarAlat() {
     $('isiAlat').innerHTML = ISI_ALAT[alat]();
   }
-  document.querySelectorAll('[data-alat]').forEach(b => b.addEventListener('click', () => {
-    alat = b.dataset.alat;
+  function bukaAlat(nama) {
+    alat = nama;
     $('judulAlat').textContent = JUDUL_ALAT[alat];
     gambarAlat();
     $('dialogAlat').showModal();
     $('dialogAlat').scrollTop = 0;
-  }));
+    if (nama === 'arab') simpanSuara();
+  }
+  document.querySelectorAll('[data-alat]').forEach(b => b.addEventListener('click', () => { tahapBuka = 'ihram'; bukaAlat(b.dataset.alat); }));
+  $('btnBacaan').addEventListener('click', () => { tahapBuka = jenis; bukaAlat('bacaan'); });
+
+  // Rekaman suara di folder suara/, nomor sesuai urutan ARAB. Disimpan di HP agar bisa diputar tanpa internet.
+  const alamatSuara = i => new URL(`suara/${String(i + 1).padStart(2, '0')}.mp3`, location.href).href;
+  const pemutar = new Audio();
+  const rekaman = []; // alamat blob yang siap diputar
+  async function simpanSuara() {
+    try {
+      const c = 'caches' in window ? await caches.open('umroh-suara-1') : null;
+      for (let i = 0; i < ARAB.length; i++) {
+        if (rekaman[i]) continue;
+        let r = c && await c.match(alamatSuara(i));
+        if (!r) {
+          r = await fetch(alamatSuara(i));
+          if (!r.ok) return;
+          if (c) await c.put(alamatSuara(i), r.clone());
+        }
+        rekaman[i] = URL.createObjectURL(await r.blob());
+      }
+    } catch { /* dicoba lagi saat dibuka berikutnya */ }
+  }
+  // play() harus langsung dipanggil saat tombol ditekan. Bila menunggu dulu, iPhone menolaknya.
+  function putar(i, tombol) {
+    document.querySelectorAll('[data-ucap]').forEach(b => { b.textContent = 'Dengarkan'; });
+    tombol.textContent = 'Memutar...';
+    const selesai = () => { tombol.textContent = 'Dengarkan'; };
+    pemutar.onended = selesai;
+    pemutar.src = rekaman[i] || alamatSuara(i);
+    pemutar.play().catch(e => {
+      if (e.name === 'AbortError') return; // sudah menekan kalimat lain
+      selesai();
+      toast('Suara tidak bisa diputar. Periksa internet, lalu coba lagi.');
+    });
+  }
   $('dialogAlat').addEventListener('close', () => {
-    window.speechSynthesis?.cancel();
+    pemutar.pause();
     if (alat === 'bawaan') kirimBarang();
   });
   // Laporkan jumlah barang siap ke ketua, hanya bila angkanya berubah.
@@ -1135,17 +1191,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
       document.querySelector(`[data-juz="${n}"]`).focus();
     }
     if (b.id === 'ulangTilawah') yakin('Mulai khatam baru?', 'Semua tanda juz akan dihapus.', 'Mulai baru', () => { simpanJson('tilawah', []); gambarAlat(); });
-    if (b.dataset.ucap) {
-      const u = new SpeechSynthesisUtterance(ARAB[b.dataset.ucap][1]);
-      u.lang = 'ar-SA';
-      u.rate = 0.8;
-      const suara = speechSynthesis.getVoices();
-      const ar = suara.find(v => v.lang.toLowerCase().startsWith('ar'));
-      if (suara.length && !ar) return toast('HP ini belum punya suara bahasa Arab. Tunjukkan tulisannya saja.');
-      if (ar) u.voice = ar;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-    }
+    if (b.dataset.ucap) putar(Number(b.dataset.ucap), b);
     if (b.id === 'simpanTempat') simpanTempat(b);
   });
   function simpanTempat(tombol) {
