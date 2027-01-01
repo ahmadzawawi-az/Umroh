@@ -999,7 +999,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   const TAHAP = { ihram: 'Ihram dan masuk masjid', tawaf: 'Tawaf', sai: "Sa'i", tahallul: 'Tahallul' };
   let tahapBuka = 'ihram';
 
-  // Dialek Hijazi (Makkah, Jeddah): [Indonesia, Arab, cara baca, kelompok]. Huruf qaf dibaca g.
+  // Dialek Hijazi (Makkah, Jeddah): [Indonesia, Arab, cara baca, kelompok]. Penduduk setempat membaca qaf sebagai g.
   const ARAB = [
     ['Tolong bantu saya', 'ساعدني لو سمحت', "Saa'idni, law samaht", 'Sehari-hari'],
     ['Saya tidak paham bahasa Arab', 'ما أفهم عربي', "Maa afham 'arabi", 'Sehari-hari'],
@@ -1123,17 +1123,18 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
   $('btnBacaan').addEventListener('click', () => { tahapBuka = jenis; bukaAlat('bacaan'); });
 
   // Rekaman suara di folder suara/, nomor sesuai urutan ARAB. Disimpan di HP agar bisa diputar tanpa internet.
-  const alamatSuara = i => new URL(`suara/${String(i + 1).padStart(2, '0')}.mp3`, location.href).href;
+  const alamatSuara = i => new URL(`suara/${String(i + 1).padStart(2, '0')}.mp3?v=2`, location.href).href;
   const pemutar = new Audio();
   const rekaman = []; // alamat blob yang siap diputar
   async function simpanSuara() {
     try {
-      const c = 'caches' in window ? await caches.open('umroh-suara-1') : null;
+      if ('caches' in window) await caches.delete('umroh-suara-1'); // rekaman lama dengan qaf yang salah
+      const c = 'caches' in window ? await caches.open('umroh-suara-2') : null;
       for (let i = 0; i < ARAB.length; i++) {
         if (rekaman[i]) continue;
         let r = c && await c.match(alamatSuara(i));
         if (!r) {
-          r = await fetch(alamatSuara(i));
+          r = await fetch(alamatSuara(i), { cache: 'no-cache' });
           if (!r.ok) return;
           if (c) await c.put(alamatSuara(i), r.clone());
         }
