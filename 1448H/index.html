@@ -981,20 +981,41 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
 
   /* ---------- Menu alat ---------- */
   const JUDUL_ALAT = { doa: 'Doa', dzikir: 'Dzikir', tilawah: 'Tilawah', tempat: 'Tempat Saya', arab: 'Bicara Arab', kontak: 'Kontak Penting', bawaan: 'Barang Bawaan', riyal: 'Hitung Riyal', darurat: 'Data Darurat' };
+  // Dialek Hijazi (Makkah, Jeddah): [Indonesia, Arab, cara baca, kelompok]. Huruf qaf dibaca g.
   const ARAB = [
-    ['Tolong bantu saya', 'ساعدني من فضلك', "Saa'idnii min fadhlik"],
-    ['Saya tersesat', 'لقد ضللت الطريق', 'Laqad dhalaltu ath-thariiq'],
-    ['Di mana toilet?', 'أين دورة المياه؟', 'Aina dauratul miyaah?'],
-    ['Di mana air zamzam?', 'أين ماء زمزم؟', "Aina maa' zamzam?"],
-    ['Di mana Pintu King Fahd?', 'أين باب الملك فهد؟', 'Aina baab al-malik Fahd?'],
-    ['Saya sakit', 'أشعر بالمرض', "Asy'uru bil maradh"],
-    ['Saya butuh dokter', 'أحتاج إلى طبيب', 'Ahtaaju ilaa thabiib'],
-    ['Saya alergi obat ini', 'لدي حساسية من هذا الدواء', "Ladayya hassaasiyyah min haadzad dawaa'"],
-    ['Paspor saya hilang', 'فقدت جواز سفري', 'Faqadtu jawaaza safarii'],
-    ['Saya dari Indonesia', 'أنا من إندونيسيا', 'Ana min Indunisiya'],
-    ['Berapa harganya?', 'بكم هذا؟', 'Bikam haadzaa?'],
-    ['Tolong kurangi harganya', 'خفّض السعر من فضلك', "Khaffidhis si'ra min fadhlik"],
-    ['Terima kasih banyak', 'شكرًا جزيلًا', 'Syukran jaziilan']
+    ['Tolong bantu saya', 'ساعدني لو سمحت', "Saa'idni, law samaht", 'Sehari-hari'],
+    ['Saya tidak paham bahasa Arab', 'ما أفهم عربي', "Maa afham 'arabi", 'Sehari-hari'],
+    ['Pelan-pelan bicaranya', 'شوية شوية لو سمحت', 'Syuwayya syuwayya, law samaht', 'Sehari-hari'],
+    ['Apa ini?', 'إيش هادا؟', 'Eisy haada?', 'Sehari-hari'],
+    ['Saya mau air', 'أبغى موية', 'Abgha mooya', 'Sehari-hari'],
+    ['Boleh duduk di sini?', 'ممكن أجلس هنا؟', 'Mumkin ajlis hina?', 'Sehari-hari'],
+    ['Saya dari Indonesia', 'أنا من إندونيسيا', 'Ana min Indoneesya', 'Sehari-hari'],
+    ['Terima kasih, semoga Allah memberi kesehatan', 'شكرًا، الله يعطيك العافية', "Syukran, Allah ya'thiik al-'aafya", 'Sehari-hari'],
+
+    ['Di mana toilet?', 'فين الحمّام؟', 'Fein al-hammaam?', 'Bertanya arah'],
+    ['Di mana air zamzam?', 'فين موية زمزم؟', 'Fein mooyat zamzam?', 'Bertanya arah'],
+    ['Di mana Pintu King Fahd?', 'فين باب الملك فهد؟', 'Fein baab al-malik Fahd?', 'Bertanya arah'],
+    ['Dari mana jalan ke Masjidil Haram?', 'من فين الطريق للحرم؟', 'Min fein ath-thariig lil-haram?', 'Bertanya arah'],
+    ['Saya tersesat', 'ضيّعت الطريق', "Dhayya't ath-thariig", 'Bertanya arah'],
+
+    ['Antar saya ke Masjidil Haram', 'ودّيني الحرم لو سمحت', 'Waddiini al-haram, law samaht', 'Naik taksi'],
+    ['Berapa ongkosnya?', 'بكم المشوار؟', 'Bikam al-misywaar?', 'Naik taksi'],
+    ['Berhenti di sini', 'وقّف هنا لو سمحت', 'Waggif hina, law samaht', 'Naik taksi'],
+    ['Tunggu sebentar', 'استنّى شوية', 'Istanna syuwayya', 'Naik taksi'],
+
+    ['Berapa harganya?', 'بكم هادا؟', 'Bikam haada?', 'Belanja dan makan'],
+    ['Mahal, kurangi sedikit', 'غالي، نقّص شوية', 'Ghaali, naggis syuwayya', 'Belanja dan makan'],
+    ['Saya mau yang ini', 'أبغى هادا', 'Abgha haada', 'Belanja dan makan'],
+    ['Saya tidak mau, terima kasih', 'ما أبغى، شكرًا', 'Maa abgha, syukran', 'Belanja dan makan'],
+    ['Jangan pedas', 'بدون حار لو سمحت', 'Biduun haar, law samaht', 'Belanja dan makan'],
+
+    ['Saya sakit (laki-laki)', 'أنا تعبان', "Ana ta'baan", 'Darurat'],
+    ['Saya sakit (perempuan)', 'أنا تعبانة', "Ana ta'baana", 'Darurat'],
+    ['Saya butuh dokter sekarang', 'أبغى دكتور دحين', 'Abgha duktoor dahiin', 'Darurat'],
+    ['Di mana rumah sakit terdekat?', 'فين أقرب مستشفى؟', 'Fein agrab mustasyfa?', 'Darurat'],
+    ['Saya alergi obat ini', 'عندي حساسية من هادا الدوا', "'Indi hassaasiyya min haada ad-dawa", 'Darurat'],
+    ['Paspor saya hilang', 'ضاع جوازي', "Dhaa' jawaazi", 'Darurat'],
+    ['Panggilkan ambulans', 'اتصل بالإسعاف لو سمحت', "Ittashil bil-is'aaf, law samaht", 'Darurat']
   ];
   let alat = '';
   const bacaJson = (k, awal) => { try { return JSON.parse(simpanan.baca(k)) ?? awal; } catch { return awal; } };
@@ -1031,8 +1052,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxqE8Cw0NatrUKOk4aaig5r
         <p class="redup">Di dalam masjid GPS bisa meleset dan tidak tahu lantai, jadi catatan nomor pintu sangat penting.</p>`;
     },
 
-    arab: () => `<p class="redup">Tunjukkan tulisannya${'speechSynthesis' in window ? ', atau tekan Dengarkan' : ''}.</p><div>` + ARAB.map(([indo, arab, latin], i) => `<div class="butir"><strong>${indo}</strong>
-      <p class="arab" lang="ar" dir="rtl">${arab}</p><p class="redup">${latin}</p>${'speechSynthesis' in window ? `<button type="button" class="tombol" data-ucap="${i}">Dengarkan</button>` : ''}</div>`).join('') + '</div>',
+    arab: () => `<p class="redup">Tunjukkan tulisannya${'speechSynthesis' in window ? ', atau tekan Dengarkan' : ''}. Ini bahasa percakapan sehari-hari di Makkah.</p>` + [...new Set(ARAB.map(x => x[3]))].map(k => `<details ${k === ARAB[0][3] ? 'open' : ''}><summary>${k}</summary><div>` + ARAB.map(([indo, arab, latin, kelompok], i) => kelompok !== k ? '' : `<div class="butir"><strong>${indo}</strong>
+      <p class="arab" lang="ar" dir="rtl">${arab}</p><p class="redup">${latin}</p>${'speechSynthesis' in window ? `<button type="button" class="tombol" data-ucap="${i}">Dengarkan</button>` : ''}</div>`).join('') + '</div></details>').join(''),
 
     kontak: () => {
       const i = profil.info;
